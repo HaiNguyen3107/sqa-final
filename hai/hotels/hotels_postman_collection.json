@@ -1,0 +1,161 @@
+﻿{
+  "info": {
+    "name": "Agoda - Hotels Module",
+    "_postman_id": "agoda-hotels-collection-v1",
+    "description": "API test collection for Hotels module - Agoda BE (10 simple TCs, no auth required)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8000",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "TC_HT_001 - Get all hotels (no filter)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/hotels/hotels/",
+          "host": ["{{base_url}}"],
+          "path": ["api", "hotels", "hotels", ""]
+        }
+      }
+    },
+    {
+      "name": "TC_HT_002 - Pagination",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/hotels/hotels/?pageSize=5&current=1",
+          "host": ["{{base_url}}"],
+          "path": ["api", "hotels", "hotels", ""],
+          "query": [
+            { "key": "pageSize", "value": "5" },
+            { "key": "current", "value": "1" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "TC_HT_003 - Filter by cityId",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/hotels/hotels/?cityId=1",
+          "host": ["{{base_url}}"],
+          "path": ["api", "hotels", "hotels", ""],
+          "query": [
+            { "key": "cityId", "value": "1" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "TC_HT_004 - Filter by avg_star",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/hotels/hotels/?avg_star=4",
+          "host": ["{{base_url}}"],
+          "path": ["api", "hotels", "hotels", ""],
+          "query": [
+            { "key": "avg_star", "value": "4" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "TC_HT_005 - Filter by price range",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/hotels/hotels/?min_avg_price=100&max_avg_price=500",
+          "host": ["{{base_url}}"],
+          "path": ["api", "hotels", "hotels", ""],
+          "query": [
+            { "key": "min_avg_price", "value": "100" },
+            { "key": "max_avg_price", "value": "500" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "TC_HT_006 - Get hotel detail (id=8)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/hotels/hotels/8/",
+          "host": ["{{base_url}}"],
+          "path": ["api", "hotels", "hotels", "8", ""]
+        }
+      }
+    },
+    {
+      "name": "TC_HT_007 - Get hotel detail (not found)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/hotels/hotels/99999/",
+          "host": ["{{base_url}}"],
+          "path": ["api", "hotels", "hotels", "99999", ""]
+        }
+      }
+    },
+    {
+      "name": "TC_HT_008 - Create hotel without auth",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            { "key": "name", "value": "Test Hotel Postman", "type": "text" },
+            { "key": "city", "value": "1", "type": "text" }
+          ]
+        },
+        "url": {
+          "raw": "{{base_url}}/api/hotels/hotels/create/",
+          "host": ["{{base_url}}"],
+          "path": ["api", "hotels", "hotels", "create", ""]
+        }
+      }
+    },
+    {
+      "name": "TC_HT_009 - Get hotels by city",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/hotels/by-city/1/",
+          "host": ["{{base_url}}"],
+          "path": ["api", "hotels", "by-city", "1", ""]
+        }
+      }
+    },
+    {
+      "name": "TC_HT_010 - Search hotel by name",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/hotels/search/?name=Grand",
+          "host": ["{{base_url}}"],
+          "path": ["api", "hotels", "search", ""],
+          "query": [
+            { "key": "name", "value": "Grand" }
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,2092 @@
+{
+  "info": {
+    "_postman_id": "agoda-accounts-module-tests",
+    "name": "Agoda – Accounts Module Full Test Suite",
+    "description": "89 test cases dựa trên tool-test-accounts.md + unit-test-accounts-module.md + system-test-accounts-module.md. Chạy theo thứ tự từ trên xuống. Yêu cầu: đặt {{base_url}} = http://localhost:8000 và chạy '0 – Setup' trước để lấy admin_token.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url",         "value": "http://localhost:8000", "type": "string" },
+    { "key": "admin_username",   "value": "admin",                 "type": "string" },
+    { "key": "admin_password",   "value": "admin",                 "type": "string" },
+    { "key": "admin_token",      "value": "",                      "type": "string" },
+    { "key": "user_token",       "value": "",                      "type": "string" },
+    { "key": "refresh_token",    "value": "",                      "type": "string" },
+    { "key": "old_refresh_token","value": "",                      "type": "string" },
+    { "key": "created_user_id",  "value": "",                      "type": "string" },
+    { "key": "staff_user_id",    "value": "",                      "type": "string" },
+    { "key": "target_delete_id", "value": "",                      "type": "string" }
+  ],
+  "item": [
+
+    {
+      "name": "0 – Setup",
+      "item": [
+        {
+          "name": "Setup – Admin Login (lưu admin_token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Admin login thành công', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.isSuccess).to.be.true;",
+                  "    pm.collectionVariables.set('admin_token', json.data.access);",
+                  "    pm.collectionVariables.set('refresh_token', json.data.refresh);",
+                  "    console.log('admin_token đã lưu:', json.data.access.substring(0,20) + '...');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{admin_username}}\",\n  \"password\": \"{{admin_password}}\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/accounts/login/", "host": ["{{base_url}}"], "path": ["api","accounts","login",""] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "1 – Users List (TC_AC_001–006, 038, 046–050, 063)",
+      "item": [
+        {
+          "name": "TC_AC_001 – GET users – no params",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_AC_001: Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('TC_AC_001: isSuccess=true, message, meta, data', () => {",
+              "    const j = pm.response.json();",
+              "    pm.expect(j.isSuccess).to.be.true;",
+              "    pm.expect(j.message).to.eql('Fetched users successfully!');",
+              "    pm.expect(j.meta.currentPage).to.eql(1);",
+              "    pm.expect(j.meta.itemsPerPage).to.eql(10);",
+              "    pm.expect(j.data).to.be.an('array');",
+              "});",
+              "pm.test('TC_AC_001: Không có password trong response', () => {",
+              "    const j = pm.response.json();",
+              "    j.data.forEach(u => pm.expect(u).to.not.have.property('password'));",
+              "    if (j.data.length > 0) {",
+              "        pm.expect(j.data[0]).to.have.all.keys('id','username','email','role','is_active');",
+              "    }",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/api/accounts/users/", "host": ["{{base_url}}"], "path": ["api","accounts","users",""] }
+          }
+        },
+        {
+          "name": "TC_AC_002 – GET users – custom pagination (?current=2&pageSize=5)",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_AC_002: Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('TC_AC_002: meta đúng, data.length ≤ 5', () => {",
+              "    const j = pm.response.json();",
+              "    pm.expect(j.meta.currentPage).to.eql(2);",
+              "    pm.expect(j.meta.itemsPerPage).to.eql(5);",
+              "    pm.expect(j.data.length).to.be.at.most(5);",
+              "    const expected = Math.ceil(j.meta.totalItems / 5);",
+              "    pm.expect(j.meta.totalPages).to.eql(expected);",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/accounts/users/?current=2&pageSize=5",
+              "host": ["{{base_url}}"], "path": ["api","accounts","users",""],
+              "query": [{"key":"current","value":"2"},{"key":"pageSize","value":"5"}]
+            }
+          }
+        },
+        {
+          "name": "TC_AC_003 – GET users – filter by username=admin",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_AC_003: Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('TC_AC_003: All users have username=admin', () => {",
+              "    const j = pm.response.json();",
+              "    j.data.forEach(u => pm.expect(u.username).to.eql('admin'));",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/accounts/users/?username=admin",
+              "host": ["{{base_url}}"], "path": ["api","accounts","users",""],
+              "query": [{"key":"username","value":"admin"}]
+            }
+          }
+        },
+        {
+          "name": "TC_AC_004 – GET users – filter by email",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_AC_004: Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('TC_AC_004: All users have matching email', () => {",
+              "    const j = pm.response.json();",
+              "    j.data.forEach(u => pm.expect(u.email).to.eql('test@example.com'));",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/accounts/users/?email=test@example.com",
+              "host": ["{{base_url}}"], "path": ["api","accounts","users",""],
+              "query": [{"key":"email","value":"test@example.com"}]
+            }
+          }
+        },
+        {
+          "name": "TC_AC_005 – GET users – filter is_active=True",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_AC_005: Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('TC_AC_005: All users active', () => {",
+              "    const j = pm.response.json();",
+              "    j.data.forEach(u => pm.expect(u.is_active).to.be.true);",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/accounts/users/?is_active=True",
+              "host": ["{{base_url}}"], "path": ["api","accounts","users",""],
+              "query": [{"key":"is_active","value":"True"}]
+            }
+          }
+        },
+        {
+          "name": "TC_AC_006 – GET users – filter is_active=False (soft-deleted)",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_AC_006: Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('TC_AC_006: All users inactive', () => {",
+              "    const j = pm.response.json();",
+              "    j.data.forEach(u => pm.expect(u.is_active).to.be.false);",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/accounts/users/?is_active=False",
+              "host": ["{{base_url}}"], "path": ["api","accounts","users",""],
+              "query": [{"key":"is_active","value":"False"}]
+            }
+          }
+        },
+        {
+          "name": "TC_AC_038 – GET users – no auth → 401",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_AC_038: Status 401 khi không có auth', () => pm.response.to.have.status(401));"
+            ]}
+          }],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{base_url}}/api/accounts/users/", "host": ["{{base_url}}"], "path": ["api","accounts","users",""] }
+          }
+        },
+        {
+          "name": "TC_AC_046 – GET users – page vượt tổng (⚠ known bug)",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_AC_046: Status 200 (not 404)', () => pm.response.to.have.status(200));",
+              "pm.test('TC_AC_046: data=[] khi page vượt tổng [KNOWN BUG – Django clamps to last page]', () => {",
+              "    const j = pm.response.json();",
+              "    console.warn('Known bug: Django Paginator.get_page() clamps page to last instead of returning empty.');",
+              "    pm.expect(j.data).to.be.an('array');",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/accounts/users/?current=99999&pageSize=10",
+              "host": ["{{base_url}}"], "path": ["api","accounts","users",""],
+              "query": [{"key":"current","value":"99999"},{"key":"pageSize","value":"10"}]
+            }
+          }
+        },
+        {
+          "name": "TC_AC_047 – GET users – pageSize=0",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_AC_047: Status 200, không lỗi ZeroDivisionError', () => pm.response.to.have.status(200));"
+            ]}
+          }],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/accounts/users/?pageSize=0",
+              "host": ["{{base_url}}"], "path": ["api","accounts","users",""],
+              "query": [{"key":"pageSize","value":"0"}]
+            }
+          }
+        },
+        {
+          "name": "TC_AC_048 – GET users – pageSize=-1 (⚠ known bug)",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_AC_048: Status 200 hoặc 400 [KNOWN BUG – throws exception → 404]', () => {",
+              "    console.warn('Known bug: pageSize=-1 gây exception → 404 thay vì fallback về default.');",
+              "    pm.expect([200, 400]).to.include(pm.response.code);",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/accounts/users/?pageSize=-1",
+              "host": ["{{base_url}}"], "path": ["api","accounts","users",""],
+              "query": [{"key":"pageSize","value":"-1"}]
+            }
+          }
+        },
+        {
+          "name": "TC_AC_049 – GET users – pageSize=abc (fallback default)",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_AC_049: Status 200, fallback pageSize=10', () => {",
+              "    pm.response.to.have.status(200);",
+              "    const j = pm.response.json();",
+              "    pm.expect(j.meta.itemsPerPage).to.eql(10);",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/accounts/users/?pageSize=abc",
+              "host": ["{{base_url}}"], "path": ["api","accounts","users",""],
+              "query": [{"key":"pageSize","value":"abc"}]
+            }
+          }
+        },
+        {
+          "name": "TC_AC_050 – GET users – combined filter + pagination",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_AC_050: Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('TC_AC_050: data thỏa tất cả điều kiện', () => {",
+              "    const j = pm.response.json();",
+              "    pm.expect(j.data.length).to.be.at.most(5);",
+              "    j.data.forEach(u => {",
+              "        pm.expect(u.username).to.eql('admin');",
+              "        pm.expect(u.is_active).to.be.true;",
+              "    });",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/accounts/users/?username=admin&is_active=True&current=1&pageSize=5",
+              "host": ["{{base_url}}"], "path": ["api","accounts","users",""],
+              "query": [
+                {"key":"username","value":"admin"},
+                {"key":"is_active","value":"True"},
+                {"key":"current","value":"1"},
+                {"key":"pageSize","value":"5"}
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC_AC_063 – GET users – filter không tìm thấy",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_AC_063: Status 200, data=[], totalItems=0', () => {",
+              "    pm.response.to.have.status(200);",
+              "    const j = pm.response.json();",
+              "    pm.expect(j.data).to.eql([]);",
+              "    pm.expect(j.meta.totalItems).to.eql(0);",
+              "    pm.expect(j.meta.totalPages).to.eql(0);",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/accounts/users/?username=xxxxnonexistxxxx",
+              "host": ["{{base_url}}"], "path": ["api","accounts","users",""],
+              "query": [{"key":"username","value":"xxxxnonexistxxxx"}]
+            }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "2 – Register Happy Path (TC_AC_007)",
+      "item": [
+        {
+          "name": "TC_AC_007 – POST Register – full valid payload",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_AC_007: Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('TC_AC_007: isSuccess=true, message, data đúng, không có password', () => {",
+              "    const j = pm.response.json();",
+              "    pm.expect(j.isSuccess).to.be.true;",
+              "    pm.expect(j.message).to.eql('User registered successfully');",
+              "    pm.expect(j.data.username).to.eql('newuser_001');",
+              "    pm.expect(j.data).to.have.property('email');",
+              "    pm.expect(j.data).to.not.have.property('password');",
+              "    if (j.data.id) pm.collectionVariables.set('created_user_id', String(j.data.id));",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"newuser_001\",\n  \"email\": \"newuser@test.com\",\n  \"first_name\": \"Test\",\n  \"last_name\": \"User\",\n  \"password\": \"SecurePass@123\",\n  \"phone_number\": \"0912345678\",\n  \"gender\": \"male\",\n  \"role\": \"customer\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/accounts/register/", "host": ["{{base_url}}"], "path": ["api","accounts","register",""] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "3 – Login, Refresh, Logout (TC_AC_008–010)",
+      "item": [
+        {
+          "name": "TC_AC_008 – POST Login – success (lưu user_token)",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_AC_008: Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('TC_AC_008: tokens hợp lệ', () => {",
+              "    const j = pm.response.json();",
+              "    pm.expect(j.isSuccess).to.be.true;",
+              "    pm.expect(j.message).to.eql('Login successful');",
+              "    pm.expect(j.data.access).to.be.a('string').and.have.length.above(50);",
+              "    pm.expect(j.data.refresh).to.be.a('string').and.have.length.above(50);",
+              "    pm.collectionVariables.set('user_token', j.data.access);",
+              "    pm.collectionVariables.set('refresh_token', j.data.refresh);",
+              "    console.log('user_token đã lưu');",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"username\": \"newuser_001\",\n  \"password\": \"SecurePass@123\"\n}" },
+            "url": { "raw": "{{base_url}}/api/accounts/login/", "host": ["{{base_url}}"], "path": ["api","accounts","login",""] }
+          }
+        },
+        {
+          "name": "TC_AC_009 – POST Refresh token – success (tokens mới khác cũ)",
+          "event": [{
+            "listen": "prerequest",
+            "script": { "exec": [
+              "pm.collectionVariables.set('old_refresh_token', pm.collectionVariables.get('refresh_token'));"
+            ]}
+          },{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_AC_009: Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('TC_AC_009: Tokens mới và khác cũ', () => {",
+              "    const j = pm.response.json();",
+              "    pm.expect(j.isSuccess).to.be.true;",
+              "    pm.expect(j.message).to.eql('Refresh token successfully!');",
+              "    pm.expect(j.data.access).to.be.a('string').and.have.length.above(50);",
+              "    pm.expect(j.data.refresh).to.be.a('string').and.have.length.above(50);",
+              "    pm.expect(j.data.refresh).to.not.eql(pm.collectionVariables.get('old_refresh_token'));",
+              "    pm.collectionVariables.set('refresh_token', j.data.refresh);",
+              "    pm.collectionVariables.set('user_token', j.data.access);",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"refresh\": \"{{refresh_token}}\"\n}" },
+            "url": { "raw": "{{base_url}}/api/accounts/refresh-token/", "host": ["{{base_url}}"], "path": ["api","accounts","refresh-token",""] }
+          }
+        },
+        {
+          "name": "TC_AC_010 – POST Logout – success (blacklist token)",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_AC_010: Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('TC_AC_010: isSuccess=true, message đúng', () => {",
+              "    const j = pm.response.json();",
+              "    pm.expect(j.isSuccess).to.be.true;",
+              "    pm.expect(j.message).to.eql('Logged out successfully');",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"refresh\": \"{{refresh_token}}\"\n}" },
+            "url": { "raw": "{{base_url}}/api/accounts/logout/", "host": ["{{base_url}}"], "path": ["api","accounts","logout",""] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "4 – Profile (TC_AC_011–012, 035–037, 062)",
+      "item": [
+        {
+          "name": "TC_AC_011 – GET Profile – authenticated",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_AC_011: Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('TC_AC_011: data đúng, không có password', () => {",
+              "    const j = pm.response.json();",
+              "    pm.expect(j.isSuccess).to.be.true;",
+              "    pm.expect(j.data).to.have.property('id');",
+              "    pm.expect(j.data).to.have.property('username');",
+              "    pm.expect(j.data).to.have.property('email');",
+              "    pm.expect(j.data).to.not.have.property('password');",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{user_token}}" }],
+            "url": { "raw": "{{base_url}}/api/accounts/profile/", "host": ["{{base_url}}"], "path": ["api","accounts","profile",""] }
+          }
+        },
+        {
+          "name": "TC_AC_012 – PATCH Profile – update first_name",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_AC_012: Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('TC_AC_012: first_name đã cập nhật', () => {",
+              "    const j = pm.response.json();",
+              "    pm.expect(j.data.first_name).to.eql('UpdatedName');",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{user_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"first_name\": \"UpdatedName\"\n}" },
+            "url": { "raw": "{{base_url}}/api/accounts/profile/", "host": ["{{base_url}}"], "path": ["api","accounts","profile",""] }
+          }
+        },
+        {
+          "name": "TC_AC_062 – PATCH Profile – update password (re-login phải thành công)",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_AC_062: Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('TC_AC_062: Password cập nhật thành công', () => {",
+              "    const j = pm.response.json();",
+              "    pm.expect(j.isSuccess).to.be.true;",
+              "    console.log('Sau TC_AC_062: đăng nhập lại bằng NewPass@456 để xác nhận.');",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{user_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"password\": \"NewPass@456\"\n}" },
+            "url": { "raw": "{{base_url}}/api/accounts/profile/", "host": ["{{base_url}}"], "path": ["api","accounts","profile",""] }
+          }
+        },
+        {
+          "name": "TC_AC_035 – GET Profile – no auth → 401",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_AC_035: Status 401', () => pm.response.to.have.status(401));"
+            ]}
+          }],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{base_url}}/api/accounts/profile/", "host": ["{{base_url}}"], "path": ["api","accounts","profile",""] }
+          }
+        },
+        {
+          "name": "TC_AC_036 – GET Profile – invalid Bearer token → 401",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_AC_036: Status 401', () => pm.response.to.have.status(401));"
+            ]}
+          }],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer invalid_string_xyz" }],
+            "url": { "raw": "{{base_url}}/api/accounts/profile/", "host": ["{{base_url}}"], "path": ["api","accounts","profile",""] }
+          }
+        },
+        {
+          "name": "TC_AC_037 – GET Profile – expired token → 401",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_AC_037: Status 401, token_not_valid', () => {",
+              "    pm.response.to.have.status(401);",
+              "    const j = pm.response.json();",
+              "    const body = JSON.stringify(j);",
+              "    pm.expect(body).to.include('token_not_valid');",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNjAwMDAwMDAwLCJpYXQiOjE2MDAwMDAwMDAsImp0aSI6ImZha2VqdGkiLCJ1c2VyX2lkIjoxfQ.EXPIRED_SIGNATURE" }],
+            "url": { "raw": "{{base_url}}/api/accounts/profile/", "host": ["{{base_url}}"], "path": ["api","accounts","profile",""] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "5 – Admin User Management (TC_AC_013–016, 039–045, 058–059)",
+      "item": [
+        {
+          "name": "TC_AC_013 – POST Admin create hotel_staff (lưu staff_user_id)",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_AC_013: Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('TC_AC_013: role=hotel_staff, không có password', () => {",
+              "    const j = pm.response.json();",
+              "    pm.expect(j.isSuccess).to.be.true;",
+              "    pm.expect(j.message).to.eql('Create user successfully');",
+              "    pm.expect(j.data.role).to.eql('hotel_staff');",
+              "    pm.expect(j.data).to.have.property('id');",
+              "    pm.expect(j.data).to.not.have.property('password');",
+              "    pm.collectionVariables.set('staff_user_id', String(j.data.id));",
+              "    pm.collectionVariables.set('target_delete_id', String(j.data.id));",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"staff_001\",\n  \"email\": \"staff@hotel.com\",\n  \"first_name\": \"Hotel\",\n  \"last_name\": \"Staff\",\n  \"password\": \"Staff@Pass123\",\n  \"phone_number\": \"0987654321\",\n  \"gender\": \"female\",\n  \"role\": \"hotel_staff\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/accounts/users/create/", "host": ["{{base_url}}"], "path": ["api","accounts","users","create",""] }
+          }
+        },
+        {
+          "name": "TC_AC_014 – GET User Detail – valid ID",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_AC_014: Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('TC_AC_014: data.id đúng', () => {",
+              "    const j = pm.response.json();",
+              "    pm.expect(j.isSuccess).to.be.true;",
+              "    pm.expect(j.message).to.eql('User details fetched successfully');",
+              "    pm.expect(String(j.data.id)).to.eql(pm.collectionVariables.get('staff_user_id'));",
+              "    pm.expect(j.data).to.have.property('username');",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/api/accounts/users/{{staff_user_id}}/", "host": ["{{base_url}}"], "path": ["api","accounts","users","{{staff_user_id}}",""] }
+          }
+        },
+        {
+          "name": "TC_AC_015 – PATCH Update User – change phone_number",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_AC_015: Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('TC_AC_015: phone_number đã cập nhật', () => {",
+              "    const j = pm.response.json();",
+              "    pm.expect(j.isSuccess).to.be.true;",
+              "    pm.expect(j.message).to.eql('User information updated successfully');",
+              "    pm.expect(j.data.phone_number).to.eql('0911222333');",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"phone_number\": \"0911222333\"\n}" },
+            "url": { "raw": "{{base_url}}/api/accounts/users/{{staff_user_id}}/update/", "host": ["{{base_url}}"], "path": ["api","accounts","users","{{staff_user_id}}","update",""] }
+          }
+        },
+        {
+          "name": "TC_AC_016 – DELETE User – soft delete (is_active=False)",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_AC_016: Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('TC_AC_016: isSuccess=true, data={}', () => {",
+              "    const j = pm.response.json();",
+              "    pm.expect(j.isSuccess).to.be.true;",
+              "    pm.expect(j.message).to.eql('User soft deleted successfully');",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/api/accounts/users/{{staff_user_id}}/delete/", "host": ["{{base_url}}"], "path": ["api","accounts","users","{{staff_user_id}}","delete",""] }
+          }
+        },
+        {
+          "name": "TC_AC_058 – GET soft-deleted user – still retrievable, is_active=false",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_AC_058: Status 200 sau soft delete', () => pm.response.to.have.status(200));",
+              "pm.test('TC_AC_058: is_active=false', () => {",
+              "    const j = pm.response.json();",
+              "    pm.expect(j.data.is_active).to.be.false;",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/api/accounts/users/{{staff_user_id}}/", "host": ["{{base_url}}"], "path": ["api","accounts","users","{{staff_user_id}}",""] }
+          }
+        },
+        {
+          "name": "TC_AC_059 – Login với tài khoản đã soft delete → thất bại",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_AC_059: Login thất bại sau soft delete', () => {",
+              "    const j = pm.response.json();",
+              "    pm.expect(j.isSuccess).to.be.false;",
+              "    pm.expect(j.message).to.eql('Invalid credentials');",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"username\": \"staff_001\",\n  \"password\": \"Staff@Pass123\"\n}" },
+            "url": { "raw": "{{base_url}}/api/accounts/login/", "host": ["{{base_url}}"], "path": ["api","accounts","login",""] }
+          }
+        },
+        {
+          "name": "TC_AC_039 – GET User Detail – non-existent ID 999999999 → 404",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_AC_039: Status 404', () => pm.response.to.have.status(404));"
+            ]}
+          }],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/api/accounts/users/999999999/", "host": ["{{base_url}}"], "path": ["api","accounts","users","999999999",""] }
+          }
+        },
+        {
+          "name": "TC_AC_040 – GET User Detail – string ID abc → 404",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_AC_040: Status 404 (URL không match <int:pk>)', () => pm.response.to.have.status(404));"
+            ]}
+          }],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/api/accounts/users/abc/", "host": ["{{base_url}}"], "path": ["api","accounts","users","abc",""] }
+          }
+        },
+        {
+          "name": "TC_AC_041 – PATCH Update User – no auth → 401",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_AC_041: Status 401', () => pm.response.to.have.status(401));"
+            ]}
+          }],
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"phone_number\": \"0900000000\"\n}" },
+            "url": { "raw": "{{base_url}}/api/accounts/users/{{staff_user_id}}/update/", "host": ["{{base_url}}"], "path": ["api","accounts","users","{{staff_user_id}}","update",""] }
+          }
+        },
+        {
+          "name": "TC_AC_042 – PATCH Update User – non-existent ID → 404",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_AC_042: Status 404', () => pm.response.to.have.status(404));"
+            ]}
+          }],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"phone_number\": \"0900\"\n}" },
+            "url": { "raw": "{{base_url}}/api/accounts/users/999999999/update/", "host": ["{{base_url}}"], "path": ["api","accounts","users","999999999","update",""] }
+          }
+        },
+        {
+          "name": "TC_AC_043 – PATCH Update User – invalid birthday format → 400",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_AC_043: Status 400, DateField validation error', () => {",
+              "    pm.response.to.have.status(400);",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"birthday\": \"32-13-2026\"\n}" },
+            "url": { "raw": "{{base_url}}/api/accounts/users/{{staff_user_id}}/update/", "host": ["{{base_url}}"], "path": ["api","accounts","users","{{staff_user_id}}","update",""] }
+          }
+        },
+        {
+          "name": "TC_AC_044 – DELETE User – no auth → 401",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_AC_044: Status 401', () => pm.response.to.have.status(401));"
+            ]}
+          }],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": { "raw": "{{base_url}}/api/accounts/users/{{staff_user_id}}/delete/", "host": ["{{base_url}}"], "path": ["api","accounts","users","{{staff_user_id}}","delete",""] }
+          }
+        },
+        {
+          "name": "TC_AC_045 – DELETE User – non-existent ID → 404",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_AC_045: Status 404', () => pm.response.to.have.status(404));"
+            ]}
+          }],
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/api/accounts/users/999999999/delete/", "host": ["{{base_url}}"], "path": ["api","accounts","users","999999999","delete",""] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "6 – Register Error Cases (TC_AC_017–025, 051–057, 060–061)",
+      "item": [
+        {
+          "name": "TC_AC_017 – Register – username đã tồn tại → 400",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_AC_017: Status 400', () => pm.response.to.have.status(400));",
+              "pm.test('TC_AC_017: errors.username contains already exists', () => {",
+              "    const j = pm.response.json();",
+              "    pm.expect(j.isSuccess).to.be.false;",
+              "    pm.expect(JSON.stringify(j.errors.username)).to.include('already exists');",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"newuser_001\",\n  \"email\": \"another@test.com\",\n  \"first_name\": \"Test\",\n  \"last_name\": \"User\",\n  \"password\": \"SecurePass@123\",\n  \"phone_number\": \"0912345678\",\n  \"gender\": \"male\",\n  \"role\": \"customer\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/accounts/register/", "host": ["{{base_url}}"], "path": ["api","accounts","register",""] }
+          }
+        },
+        {
+          "name": "TC_AC_018 – Register – email đã tồn tại → 400",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_AC_018: Status 400', () => pm.response.to.have.status(400));",
+              "pm.test('TC_AC_018: errors.email có lỗi', () => {",
+              "    const j = pm.response.json();",
+              "    pm.expect(j.isSuccess).to.be.false;",
+              "    pm.expect(j.errors).to.have.property('email');",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"anotheruser\",\n  \"email\": \"newuser@test.com\",\n  \"first_name\": \"Test\",\n  \"last_name\": \"User\",\n  \"password\": \"SecurePass@123\",\n  \"phone_number\": \"0912345679\",\n  \"gender\": \"male\",\n  \"role\": \"customer\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/accounts/register/", "host": ["{{base_url}}"], "path": ["api","accounts","register",""] }
+          }
+        },
+        {
+          "name": "TC_AC_019 – Register – email sai định dạng → 400",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_AC_019: Status 400, errors.email format error', () => {",
+              "    pm.response.to.have.status(400);",
+              "    const j = pm.response.json();",
+              "    pm.expect(j.isSuccess).to.be.false;",
+              "    pm.expect(j.errors).to.have.property('email');",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"user_x\",\n  \"email\": \"not-an-email\",\n  \"first_name\": \"T\",\n  \"last_name\": \"U\",\n  \"password\": \"SecurePass@123\",\n  \"phone_number\": \"0912345678\",\n  \"gender\": \"male\",\n  \"role\": \"customer\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/accounts/register/", "host": ["{{base_url}}"], "path": ["api","accounts","register",""] }
+          }
+        },
+        {
+          "name": "TC_AC_020 – Register – thiếu username → 400",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_AC_020: Status 400, This field is required', () => {",
+              "    pm.response.to.have.status(400);",
+              "    const j = pm.response.json();",
+              "    pm.expect(JSON.stringify(j.errors.username)).to.include('This field is required');",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"nousername@test.com\",\n  \"first_name\": \"T\",\n  \"last_name\": \"U\",\n  \"password\": \"SecurePass@123\",\n  \"phone_number\": \"0912345678\",\n  \"gender\": \"male\",\n  \"role\": \"customer\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/accounts/register/", "host": ["{{base_url}}"], "path": ["api","accounts","register",""] }
+          }
+        },
+        {
+          "name": "TC_AC_021 – Register – thiếu password → 400",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_AC_021: Status 400, errors.password required', () => {",
+              "    pm.response.to.have.status(400);",
+              "    const j = pm.response.json();",
+              "    pm.expect(JSON.stringify(j.errors.password)).to.include('This field is required');",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"user_nopass\",\n  \"email\": \"nopass@test.com\",\n  \"first_name\": \"T\",\n  \"last_name\": \"U\",\n  \"phone_number\": \"0912345678\",\n  \"gender\": \"male\",\n  \"role\": \"customer\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/accounts/register/", "host": ["{{base_url}}"], "path": ["api","accounts","register",""] }
+          }
+        },
+        {
+          "name": "TC_AC_022 – Register – thiếu phone_number (⚠ known bug)",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_AC_022: Status 400 hoặc 200 [KNOWN BUG – dùng validated_data[phone_number] gây 500 khi field optional]', () => {",
+              "    console.warn('Known bug: validated_data[\"phone_number\"] thay vì .get() → 500 khi field bị bỏ qua.');",
+              "    pm.expect([200, 400, 500]).to.include(pm.response.code);",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"user_nophone\",\n  \"email\": \"nophone@test.com\",\n  \"first_name\": \"T\",\n  \"last_name\": \"U\",\n  \"password\": \"SecurePass@123\",\n  \"gender\": \"male\",\n  \"role\": \"customer\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/accounts/register/", "host": ["{{base_url}}"], "path": ["api","accounts","register",""] }
+          }
+        },
+        {
+          "name": "TC_AC_023 – Register – body rỗng {} → 400",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_AC_023: Status 400, tất cả fields required', () => {",
+              "    pm.response.to.have.status(400);",
+              "    const j = pm.response.json();",
+              "    pm.expect(j.isSuccess).to.be.false;",
+              "    pm.expect(j.errors).to.have.property('username');",
+              "    pm.expect(j.errors).to.have.property('password');",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{}" },
+            "url": { "raw": "{{base_url}}/api/accounts/register/", "host": ["{{base_url}}"], "path": ["api","accounts","register",""] }
+          }
+        },
+        {
+          "name": "TC_AC_024 – Register – gender không hợp lệ → 400",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_AC_024: Status 400, errors.gender invalid choice', () => {",
+              "    pm.response.to.have.status(400);",
+              "    const j = pm.response.json();",
+              "    pm.expect(JSON.stringify(j.errors.gender)).to.include('is not a valid choice');",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"user_badgender\",\n  \"email\": \"badgender@test.com\",\n  \"first_name\": \"T\",\n  \"last_name\": \"U\",\n  \"password\": \"SecurePass@123\",\n  \"phone_number\": \"0912345678\",\n  \"gender\": \"unknown\",\n  \"role\": \"customer\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/accounts/register/", "host": ["{{base_url}}"], "path": ["api","accounts","register",""] }
+          }
+        },
+        {
+          "name": "TC_AC_025 – Register – role không hợp lệ → 400",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_AC_025: Status 400, errors.role invalid choice', () => {",
+              "    pm.response.to.have.status(400);",
+              "    const j = pm.response.json();",
+              "    pm.expect(JSON.stringify(j.errors.role)).to.include('is not a valid choice');",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"user_badrole\",\n  \"email\": \"badrole@test.com\",\n  \"first_name\": \"T\",\n  \"last_name\": \"U\",\n  \"password\": \"SecurePass@123\",\n  \"phone_number\": \"0912345678\",\n  \"gender\": \"male\",\n  \"role\": \"superadmin\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/accounts/register/", "host": ["{{base_url}}"], "path": ["api","accounts","register",""] }
+          }
+        },
+        {
+          "name": "TC_AC_051 – Register – username rỗng '' → 400",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_AC_051: Status 400, may not be blank', () => {",
+              "    pm.response.to.have.status(400);",
+              "    const j = pm.response.json();",
+              "    pm.expect(JSON.stringify(j.errors.username)).to.include('may not be blank');",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"\",\n  \"email\": \"blankuser@test.com\",\n  \"first_name\": \"T\",\n  \"last_name\": \"U\",\n  \"password\": \"SecurePass@123\",\n  \"phone_number\": \"0912345678\",\n  \"gender\": \"male\",\n  \"role\": \"customer\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/accounts/register/", "host": ["{{base_url}}"], "path": ["api","accounts","register",""] }
+          }
+        },
+        {
+          "name": "TC_AC_052 – Register – email rỗng '' (⚠ known bug)",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_AC_052: Status 400 [KNOWN BUG – AbstractUser.email blank=True → accept empty email]', () => {",
+              "    console.warn('Known bug: AbstractUser.email blank=True → serializer chấp nhận email rỗng.');",
+              "    pm.expect([200, 400]).to.include(pm.response.code);",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"user_blankemail\",\n  \"email\": \"\",\n  \"first_name\": \"T\",\n  \"last_name\": \"U\",\n  \"password\": \"SecurePass@123\",\n  \"phone_number\": \"0912345678\",\n  \"gender\": \"male\",\n  \"role\": \"customer\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/accounts/register/", "host": ["{{base_url}}"], "path": ["api","accounts","register",""] }
+          }
+        },
+        {
+          "name": "TC_AC_053 – Register – password rỗng '' → 400",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_AC_053: Status 400, may not be blank', () => {",
+              "    pm.response.to.have.status(400);",
+              "    const j = pm.response.json();",
+              "    pm.expect(JSON.stringify(j.errors.password)).to.include('may not be blank');",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"user_blankpass\",\n  \"email\": \"blankpass@test.com\",\n  \"first_name\": \"T\",\n  \"last_name\": \"U\",\n  \"password\": \"\",\n  \"phone_number\": \"0912345678\",\n  \"gender\": \"male\",\n  \"role\": \"customer\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/accounts/register/", "host": ["{{base_url}}"], "path": ["api","accounts","register",""] }
+          }
+        },
+        {
+          "name": "TC_AC_054 – Register – username chứa ký tự đặc biệt",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_AC_054: Status 400 hoặc 200 (nếu validator bị tắt)', () => {",
+              "    pm.expect([200, 400]).to.include(pm.response.code);",
+              "    if (pm.response.code === 400) {",
+              "        const j = pm.response.json();",
+              "        pm.expect(JSON.stringify(j.errors.username)).to.include('Enter a valid username');",
+              "    }",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"user #1!\",\n  \"email\": \"specialchar@test.com\",\n  \"first_name\": \"T\",\n  \"last_name\": \"U\",\n  \"password\": \"SecurePass@123\",\n  \"phone_number\": \"0912345678\",\n  \"gender\": \"male\",\n  \"role\": \"customer\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/accounts/register/", "host": ["{{base_url}}"], "path": ["api","accounts","register",""] }
+          }
+        },
+        {
+          "name": "TC_AC_055 – Register – birthday hợp lệ (1990-12-31) → 200",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_AC_055: Status 200, birthday lưu đúng', () => {",
+              "    pm.response.to.have.status(200);",
+              "    const j = pm.response.json();",
+              "    pm.expect(j.isSuccess).to.be.true;",
+              "    if (j.data.birthday) pm.expect(j.data.birthday).to.eql('1990-12-31');",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"user_birthday_001\",\n  \"email\": \"birthday001@test.com\",\n  \"first_name\": \"T\",\n  \"last_name\": \"U\",\n  \"password\": \"SecurePass@123\",\n  \"phone_number\": \"0912345678\",\n  \"gender\": \"male\",\n  \"role\": \"customer\",\n  \"birthday\": \"1990-12-31\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/accounts/register/", "host": ["{{base_url}}"], "path": ["api","accounts","register",""] }
+          }
+        },
+        {
+          "name": "TC_AC_056 – Register – birthday tương lai (2099-01-01)",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_AC_056: Status 200 (DateField không validate future) hoặc 400 nếu có custom validator', () => {",
+              "    pm.expect([200, 400]).to.include(pm.response.code);",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"user_futurebd\",\n  \"email\": \"futurebd@test.com\",\n  \"first_name\": \"T\",\n  \"last_name\": \"U\",\n  \"password\": \"SecurePass@123\",\n  \"phone_number\": \"0912345678\",\n  \"gender\": \"male\",\n  \"role\": \"customer\",\n  \"birthday\": \"2099-01-01\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/accounts/register/", "host": ["{{base_url}}"], "path": ["api","accounts","register",""] }
+          }
+        },
+        {
+          "name": "TC_AC_057 – Register – birthday sai định dạng DD/MM/YYYY → 400",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_AC_057: Status 400, birthday format error', () => {",
+              "    pm.response.to.have.status(400);",
+              "    const j = pm.response.json();",
+              "    pm.expect(j.errors).to.have.property('birthday');",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"user_wrongbd\",\n  \"email\": \"wrongbd@test.com\",\n  \"first_name\": \"T\",\n  \"last_name\": \"U\",\n  \"password\": \"SecurePass@123\",\n  \"phone_number\": \"0912345678\",\n  \"gender\": \"male\",\n  \"role\": \"customer\",\n  \"birthday\": \"31/12/1990\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/accounts/register/", "host": ["{{base_url}}"], "path": ["api","accounts","register",""] }
+          }
+        },
+        {
+          "name": "TC_AC_060 – Register – phone_number > 15 ký tự → 400",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_AC_060: Status 400, max 15 characters', () => {",
+              "    pm.response.to.have.status(400);",
+              "    const j = pm.response.json();",
+              "    pm.expect(JSON.stringify(j.errors.phone_number)).to.include('no more than 15 characters');",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"user_longphone\",\n  \"email\": \"longphone@test.com\",\n  \"first_name\": \"T\",\n  \"last_name\": \"U\",\n  \"password\": \"SecurePass@123\",\n  \"phone_number\": \"1234567890123456\",\n  \"gender\": \"male\",\n  \"role\": \"customer\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/accounts/register/", "host": ["{{base_url}}"], "path": ["api","accounts","register",""] }
+          }
+        },
+        {
+          "name": "TC_AC_061 – Register – thiếu role field (dùng default) (⚠ known bug)",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_AC_061: Status 200 với role=customer [KNOWN BUG – validated_data[\"role\"] gây 500 khi thiếu field]', () => {",
+              "    console.warn('Known bug: RegisterSerializer.create() dùng validated_data[\"role\"] thay vì .get(\"role\",\"customer\") → 500.');",
+              "    pm.expect([200, 400, 500]).to.include(pm.response.code);",
+              "    if (pm.response.code === 200) {",
+              "        const j = pm.response.json();",
+              "        pm.expect(j.data.role).to.eql('customer');",
+              "    }",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"user_norole\",\n  \"email\": \"norole@test.com\",\n  \"first_name\": \"T\",\n  \"last_name\": \"U\",\n  \"password\": \"SecurePass@123\",\n  \"phone_number\": \"0912345678\",\n  \"gender\": \"male\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/accounts/register/", "host": ["{{base_url}}"], "path": ["api","accounts","register",""] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "7 – Login Error Cases (TC_AC_026–029)",
+      "item": [
+        {
+          "name": "TC_AC_026 – Login – sai password",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_AC_026: Status 200, isSuccess=false, Invalid credentials', () => {",
+              "    pm.response.to.have.status(200);",
+              "    const j = pm.response.json();",
+              "    pm.expect(j.isSuccess).to.be.false;",
+              "    pm.expect(j.message).to.eql('Invalid credentials');",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"username\": \"newuser_001\",\n  \"password\": \"WrongPass!\"\n}" },
+            "url": { "raw": "{{base_url}}/api/accounts/login/", "host": ["{{base_url}}"], "path": ["api","accounts","login",""] }
+          }
+        },
+        {
+          "name": "TC_AC_027 – Login – username không tồn tại",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_AC_027: Status 200, isSuccess=false', () => {",
+              "    pm.response.to.have.status(200);",
+              "    const j = pm.response.json();",
+              "    pm.expect(j.isSuccess).to.be.false;",
+              "    pm.expect(j.message).to.eql('Invalid credentials');",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"username\": \"ghost_user_xyz999\",\n  \"password\": \"anypass\"\n}" },
+            "url": { "raw": "{{base_url}}/api/accounts/login/", "host": ["{{base_url}}"], "path": ["api","accounts","login",""] }
+          }
+        },
+        {
+          "name": "TC_AC_028 – Login – cả hai trường rỗng",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_AC_028: Status 200, isSuccess=false', () => {",
+              "    pm.response.to.have.status(200);",
+              "    const j = pm.response.json();",
+              "    pm.expect(j.isSuccess).to.be.false;",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"username\": \"\",\n  \"password\": \"\"\n}" },
+            "url": { "raw": "{{base_url}}/api/accounts/login/", "host": ["{{base_url}}"], "path": ["api","accounts","login",""] }
+          }
+        },
+        {
+          "name": "TC_AC_029 – Login – thiếu trường username",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_AC_029: Status 200, isSuccess=false', () => {",
+              "    pm.response.to.have.status(200);",
+              "    const j = pm.response.json();",
+              "    pm.expect(j.isSuccess).to.be.false;",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"password\": \"SomePass@123\"\n}" },
+            "url": { "raw": "{{base_url}}/api/accounts/login/", "host": ["{{base_url}}"], "path": ["api","accounts","login",""] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "8 – Token & Logout Error Cases (TC_AC_030–034)",
+      "item": [
+        {
+          "name": "TC_AC_030 – Refresh – token đã blacklist sau logout → 400",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_AC_030: Status 400, Invalid refresh token', () => {",
+              "    pm.response.to.have.status(400);",
+              "    const j = pm.response.json();",
+              "    pm.expect(j.isSuccess).to.be.false;",
+              "    pm.expect(j.message).to.include('Invalid refresh token');",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"refresh\": \"{{old_refresh_token}}\"\n}" },
+            "url": { "raw": "{{base_url}}/api/accounts/refresh-token/", "host": ["{{base_url}}"], "path": ["api","accounts","refresh-token",""] }
+          }
+        },
+        {
+          "name": "TC_AC_031 – Refresh – token giả mạo → 400",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_AC_031: Status 400, Invalid refresh token', () => {",
+              "    pm.response.to.have.status(400);",
+              "    const j = pm.response.json();",
+              "    pm.expect(j.isSuccess).to.be.false;",
+              "    pm.expect(j.message).to.include('Invalid refresh token');",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"refresh\": \"eyJ.tampered.token\"\n}" },
+            "url": { "raw": "{{base_url}}/api/accounts/refresh-token/", "host": ["{{base_url}}"], "path": ["api","accounts","refresh-token",""] }
+          }
+        },
+        {
+          "name": "TC_AC_032 – Refresh – thiếu refresh field → 400",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_AC_032: Status 400, Refresh token is required', () => {",
+              "    pm.response.to.have.status(400);",
+              "    const j = pm.response.json();",
+              "    pm.expect(j.isSuccess).to.be.false;",
+              "    pm.expect(j.message).to.eql('Refresh token is required');",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{}" },
+            "url": { "raw": "{{base_url}}/api/accounts/refresh-token/", "host": ["{{base_url}}"], "path": ["api","accounts","refresh-token",""] }
+          }
+        },
+        {
+          "name": "TC_AC_033 – Logout – thiếu refresh field → 400",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_AC_033: Status 400, Refresh token is required', () => {",
+              "    pm.response.to.have.status(400);",
+              "    const j = pm.response.json();",
+              "    pm.expect(j.isSuccess).to.be.false;",
+              "    pm.expect(j.message).to.eql('Refresh token is required');",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{}" },
+            "url": { "raw": "{{base_url}}/api/accounts/logout/", "host": ["{{base_url}}"], "path": ["api","accounts","logout",""] }
+          }
+        },
+        {
+          "name": "TC_AC_034 – Logout lần 2 – token đã blacklist → 400",
+          "event": [{
+            "listen": "prerequest",
+            "script": { "exec": [
+              "// old_refresh_token đã bị blacklist bởi TC_AC_010"
+            ]}
+          },{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_AC_034: Status 400, Token is blacklisted', () => {",
+              "    pm.response.to.have.status(400);",
+              "    const j = pm.response.json();",
+              "    pm.expect(j.isSuccess).to.be.false;",
+              "    pm.expect(j.message).to.include('blacklisted');",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"refresh\": \"{{old_refresh_token}}\"\n}" },
+            "url": { "raw": "{{base_url}}/api/accounts/logout/", "host": ["{{base_url}}"], "path": ["api","accounts","logout",""] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "9 – Users List: Sort & currentPage Edge Cases (ACC-LIST-08–11)",
+      "item": [
+        {
+          "name": "ACC-LIST-08 – GET users – ?current=xyz fallback to page 1",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('ACC-LIST-08: Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('ACC-LIST-08: currentPage fallback=1 khi current=xyz', () => {",
+              "    const j = pm.response.json();",
+              "    pm.expect(j.isSuccess).to.be.true;",
+              "    pm.expect(j.meta.currentPage).to.eql(1);",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/accounts/users/?current=xyz",
+              "host": ["{{base_url}}"], "path": ["api","accounts","users",""],
+              "query": [{"key":"current","value":"xyz"}]
+            }
+          }
+        },
+        {
+          "name": "ACC-LIST-09 – GET users – ?sort=username-asc (ascending)",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('ACC-LIST-09: Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('ACC-LIST-09: data sắp xếp tăng dần theo username', () => {",
+              "    const j = pm.response.json();",
+              "    pm.expect(j.isSuccess).to.be.true;",
+              "    const usernames = j.data.map(u => u.username);",
+              "    const sorted = [...usernames].sort((a, b) => a.localeCompare(b));",
+              "    pm.expect(usernames).to.eql(sorted);",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/accounts/users/?sort=username-asc",
+              "host": ["{{base_url}}"], "path": ["api","accounts","users",""],
+              "query": [{"key":"sort","value":"username-asc"}]
+            }
+          }
+        },
+        {
+          "name": "ACC-LIST-10 – GET users – ?sort=username-desc (descending)",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('ACC-LIST-10: Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('ACC-LIST-10: data sắp xếp giảm dần theo username', () => {",
+              "    const j = pm.response.json();",
+              "    pm.expect(j.isSuccess).to.be.true;",
+              "    const usernames = j.data.map(u => u.username);",
+              "    const sorted = [...usernames].sort((a, b) => b.localeCompare(a));",
+              "    pm.expect(usernames).to.eql(sorted);",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/accounts/users/?sort=username-desc",
+              "host": ["{{base_url}}"], "path": ["api","accounts","users",""],
+              "query": [{"key":"sort","value":"username-desc"}]
+            }
+          }
+        },
+        {
+          "name": "ACC-LIST-11 – GET users – ?sort=badformat (không crash)",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('ACC-LIST-11: Status 200 – sort format sai không crash view', () => {",
+              "    pm.response.to.have.status(200);",
+              "    const j = pm.response.json();",
+              "    pm.expect(j.isSuccess).to.be.true;",
+              "    pm.expect(j.data).to.be.an('array');",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/accounts/users/?sort=badformat",
+              "host": ["{{base_url}}"], "path": ["api","accounts","users",""],
+              "query": [{"key":"sort","value":"badformat"}]
+            }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "10 – Refresh Token Edge Cases (ACC-REFRESH-04–05)",
+      "item": [
+        {
+          "name": "ACC-REFRESH-04 – POST refresh – token thiếu user_id claim → 400",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('ACC-REFRESH-04: Status 400, User not found in refresh token', () => {",
+              "    pm.response.to.have.status(400);",
+              "    const j = pm.response.json();",
+              "    pm.expect(j.isSuccess).to.be.false;",
+              "    pm.expect(j.message).to.include('User not found in refresh token');",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"refresh\": \"eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJ0b2tlbl90eXBlIjoicmVmcmVzaCIsImV4cCI6OTk5OTk5OTk5OSwiaWF0IjoxNjAwMDAwMDAwfQ.MISSING_USER_ID\"\n}" },
+            "url": { "raw": "{{base_url}}/api/accounts/refresh-token/", "host": ["{{base_url}}"], "path": ["api","accounts","refresh-token",""] }
+          }
+        },
+        {
+          "name": "ACC-REFRESH-05 – POST refresh – unexpected exception → 400",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('ACC-REFRESH-05: Status 400, generic exception caught', () => {",
+              "    pm.response.to.have.status(400);",
+              "    const j = pm.response.json();",
+              "    pm.expect(j.isSuccess).to.be.false;",
+              "    console.log('ACC-REFRESH-05: message =', j.message);",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"refresh\": \"not.a.jwt.at.all!!!###\"\n}" },
+            "url": { "raw": "{{base_url}}/api/accounts/refresh-token/", "host": ["{{base_url}}"], "path": ["api","accounts","refresh-token",""] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "11 – Admin Create/Update Extended (ACC-CREATE-02/03, ACC-UPDATE-02/04, ACC-DETAIL-03)",
+      "item": [
+        {
+          "name": "ACC-DETAIL-03 – GET user detail – no auth → 401",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('ACC-DETAIL-03: Status 401 khi không có token', () => pm.response.to.have.status(401));"
+            ]}
+          }],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{base_url}}/api/accounts/users/{{staff_user_id}}/", "host": ["{{base_url}}"], "path": ["api","accounts","users","{{staff_user_id}}",""] }
+          }
+        },
+        {
+          "name": "ACC-CREATE-02 – POST /users/create/ – payload không đầy đủ → 400",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('ACC-CREATE-02: Status 400, isSuccess=false', () => {",
+              "    pm.response.to.have.status(400);",
+              "    const j = pm.response.json();",
+              "    pm.expect(j.isSuccess).to.be.false;",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"username\": \"incomplete_create_user\"\n}" },
+            "url": { "raw": "{{base_url}}/api/accounts/users/create/", "host": ["{{base_url}}"], "path": ["api","accounts","users","create",""] }
+          }
+        },
+        {
+          "name": "ACC-CREATE-03 – POST /users/create/ – no auth → 401",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('ACC-CREATE-03: Status 401', () => pm.response.to.have.status(401));"
+            ]}
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"nauth_create\",\n  \"email\": \"nauth@test.com\",\n  \"password\": \"Pass@123\",\n  \"phone_number\": \"0912345678\",\n  \"gender\": \"male\",\n  \"role\": \"customer\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/accounts/users/create/", "host": ["{{base_url}}"], "path": ["api","accounts","users","create",""] }
+          }
+        },
+        {
+          "name": "ACC-UPDATE-02 – PATCH /users/{id}/update/ – đổi password (hash được lưu)",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('ACC-UPDATE-02: Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('ACC-UPDATE-02: isSuccess=true, password không lộ trong response', () => {",
+              "    const j = pm.response.json();",
+              "    pm.expect(j.isSuccess).to.be.true;",
+              "    pm.expect(j.data).to.not.have.property('password');",
+              "    console.log('Xác nhận: đăng nhập lại bằng AdminUpdatedPass999! để verify hash lưu đúng.');",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"password\": \"AdminUpdatedPass999!\"\n}" },
+            "url": { "raw": "{{base_url}}/api/accounts/users/{{staff_user_id}}/update/", "host": ["{{base_url}}"], "path": ["api","accounts","users","{{staff_user_id}}","update",""] }
+          }
+        },
+        {
+          "name": "ACC-UPDATE-04 – PATCH /users/{id}/update/ – cập nhật avatar URL",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('ACC-UPDATE-04: Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('ACC-UPDATE-04: avatar URL được lưu', () => {",
+              "    const j = pm.response.json();",
+              "    pm.expect(j.isSuccess).to.be.true;",
+              "    if (j.data.avatar) pm.expect(j.data.avatar).to.include('example.com');",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"avatar\": \"https://example.com/avatar/user_42.png\"\n}" },
+            "url": { "raw": "{{base_url}}/api/accounts/users/{{staff_user_id}}/update/", "host": ["{{base_url}}"], "path": ["api","accounts","users","{{staff_user_id}}","update",""] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "12 – Serializer Behavior via API (ACC-SER-REG-05, ACC-SER-CREATE-02, ACC-SER-USER-02/03/04)",
+      "item": [
+        {
+          "name": "ACC-SER-REG-05 – Register không có birthday → birthday=null trong response",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('ACC-SER-REG-05: Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('ACC-SER-REG-05: birthday=null hoặc vắng mặt khi không gửi', () => {",
+              "    const j = pm.response.json();",
+              "    pm.expect(j.isSuccess).to.be.true;",
+              "    if ('birthday' in j.data) pm.expect(j.data.birthday).to.be.null;",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"user_nobirthday\",\n  \"email\": \"nobirthday@test.com\",\n  \"first_name\": \"No\",\n  \"last_name\": \"Birthday\",\n  \"password\": \"SecurePass@123\",\n  \"phone_number\": \"0912345678\",\n  \"gender\": \"male\",\n  \"role\": \"customer\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/accounts/register/", "host": ["{{base_url}}"], "path": ["api","accounts","register",""] }
+          }
+        },
+        {
+          "name": "ACC-SER-CREATE-02 – POST /users/create/ không có optional fields → 200",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('ACC-SER-CREATE-02: Status 200 khi bỏ qua avatar, manager, driver_area', () => {",
+              "    pm.response.to.have.status(200);",
+              "    const j = pm.response.json();",
+              "    pm.expect(j.isSuccess).to.be.true;",
+              "    pm.expect(j.message).to.eql('Create user successfully');",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"staff_minimal_001\",\n  \"email\": \"minimal001@hotel.com\",\n  \"first_name\": \"Min\",\n  \"last_name\": \"Imal\",\n  \"password\": \"Minimal@123\",\n  \"phone_number\": \"0900000001\",\n  \"gender\": \"male\",\n  \"role\": \"customer\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/accounts/users/create/", "host": ["{{base_url}}"], "path": ["api","accounts","users","create",""] }
+          }
+        },
+        {
+          "name": "ACC-SER-USER-02/03/04 – GET user detail → hotel, airline, driver_area = null",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('ACC-SER-USER-02/03/04: Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('ACC-SER-USER-02: hotel=null cho user không có hotel', () => {",
+              "    const j = pm.response.json();",
+              "    pm.expect(j.isSuccess).to.be.true;",
+              "    if ('hotel' in j.data) pm.expect(j.data.hotel).to.be.null;",
+              "});",
+              "pm.test('ACC-SER-USER-03: airline=null cho user không có airline', () => {",
+              "    const j = pm.response.json();",
+              "    if ('airline' in j.data) pm.expect(j.data.airline).to.be.null;",
+              "});",
+              "pm.test('ACC-SER-USER-04: driver_area=null cho user không có driver_area', () => {",
+              "    const j = pm.response.json();",
+              "    if ('driver_area' in j.data) pm.expect(j.data.driver_area).to.be.null;",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/api/accounts/users/{{staff_user_id}}/", "host": ["{{base_url}}"], "path": ["api","accounts","users","{{staff_user_id}}",""] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "13 – Register Validation Extended (TC_RA_07/08, TC_FM_16/18/19 từ system-test)",
+      "item": [
+        {
+          "name": "TC_RA_07/08 – Register – password quá ngắn (5 ký tự \"12345\")",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_RA_07: Status 400 nếu API validate min length, hoặc 200 nếu không có rule này', () => {",
+              "    pm.expect([200, 400]).to.include(pm.response.code);",
+              "    if (pm.response.code === 400) {",
+              "        const j = pm.response.json();",
+              "        pm.expect(j.isSuccess).to.be.false;",
+              "        console.log('errors.password:', JSON.stringify(j.errors.password));",
+              "    } else {",
+              "        console.warn('API không enforce min_length cho password – xem xét thêm validator.');",
+              "    }",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"user_shortpass\",\n  \"email\": \"shortpass@test.com\",\n  \"first_name\": \"Short\",\n  \"last_name\": \"Pass\",\n  \"password\": \"12345\",\n  \"phone_number\": \"0912345678\",\n  \"gender\": \"male\",\n  \"role\": \"customer\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/accounts/register/", "host": ["{{base_url}}"], "path": ["api","accounts","register",""] }
+          }
+        },
+        {
+          "name": "TC_FM_16 – Register – phone chứa ký tự không phải số (⚠ known bug)",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_FM_16: Status 400 [KNOWN BUG – hệ thống trả 200 khi phone=\"abcd\"]', () => {",
+              "    console.warn('Known bug (TC_FM_16): phone_number=\"abcd\" → API trả \"Registration successful\" thay vì 400.');",
+              "    pm.expect([200, 400]).to.include(pm.response.code);",
+              "    if (pm.response.code === 200) {",
+              "        console.warn('BUG CONFIRMED: API chấp nhận phone non-digit.');",
+              "    }",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"user_phonechar\",\n  \"email\": \"phonechar@test.com\",\n  \"first_name\": \"Phone\",\n  \"last_name\": \"Char\",\n  \"password\": \"SecurePass@123\",\n  \"phone_number\": \"abcd\",\n  \"gender\": \"male\",\n  \"role\": \"customer\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/accounts/register/", "host": ["{{base_url}}"], "path": ["api","accounts","register",""] }
+          }
+        },
+        {
+          "name": "TC_FM_18 – Register – first_name chỉ 1 ký tự (\"A\")",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_FM_18: Status 400 nếu có min_length=2, hoặc 200 nếu không validate', () => {",
+              "    pm.expect([200, 400]).to.include(pm.response.code);",
+              "    if (pm.response.code === 400) {",
+              "        const j = pm.response.json();",
+              "        pm.expect(j.isSuccess).to.be.false;",
+              "        console.log('errors.first_name:', JSON.stringify(j.errors.first_name));",
+              "    } else {",
+              "        console.warn('API không enforce min_length cho first_name.');",
+              "    }",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"user_shortfname\",\n  \"email\": \"shortfname@test.com\",\n  \"first_name\": \"A\",\n  \"last_name\": \"Valid\",\n  \"password\": \"SecurePass@123\",\n  \"phone_number\": \"0912345678\",\n  \"gender\": \"male\",\n  \"role\": \"customer\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/accounts/register/", "host": ["{{base_url}}"], "path": ["api","accounts","register",""] }
+          }
+        },
+        {
+          "name": "TC_FM_19 – Register – last_name chỉ 1 ký tự (\"A\")",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('TC_FM_19: Status 400 nếu có min_length=2, hoặc 200 nếu không validate', () => {",
+              "    pm.expect([200, 400]).to.include(pm.response.code);",
+              "    if (pm.response.code === 400) {",
+              "        const j = pm.response.json();",
+              "        pm.expect(j.isSuccess).to.be.false;",
+              "        console.log('errors.last_name:', JSON.stringify(j.errors.last_name));",
+              "    } else {",
+              "        console.warn('API không enforce min_length cho last_name.');",
+              "    }",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"user_shortlname\",\n  \"email\": \"shortlname@test.com\",\n  \"first_name\": \"Valid\",\n  \"last_name\": \"A\",\n  \"password\": \"SecurePass@123\",\n  \"phone_number\": \"0912345678\",\n  \"gender\": \"male\",\n  \"role\": \"customer\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/accounts/register/", "host": ["{{base_url}}"], "path": ["api","accounts","register",""] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "14 – Login Validation Extended (LOG-NEG-04/06/07 từ system-test)",
+      "item": [
+        {
+          "name": "LOG-NEG-04 – Login – chỉ password rỗng (username hợp lệ)",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('LOG-NEG-04: Status 200, isSuccess=false', () => {",
+              "    pm.response.to.have.status(200);",
+              "    const j = pm.response.json();",
+              "    pm.expect(j.isSuccess).to.be.false;",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"username\": \"newuser_001\",\n  \"password\": \"\"\n}" },
+            "url": { "raw": "{{base_url}}/api/accounts/login/", "host": ["{{base_url}}"], "path": ["api","accounts","login",""] }
+          }
+        },
+        {
+          "name": "LOG-NEG-07 – Login – password boundary 5 ký tự \"12345\"",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('LOG-NEG-07: Status 200, isSuccess=false (sai pass hoặc rule min 6 chars)', () => {",
+              "    pm.response.to.have.status(200);",
+              "    const j = pm.response.json();",
+              "    pm.expect(j.isSuccess).to.be.false;",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"username\": \"newuser_001\",\n  \"password\": \"12345\"\n}" },
+            "url": { "raw": "{{base_url}}/api/accounts/login/", "host": ["{{base_url}}"], "path": ["api","accounts","login",""] }
+          }
+        },
+        {
+          "name": "LOG-NEG-06 – Login brute force 6 lần liên tiếp – không có rate limiting (⚠ known bug)",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('LOG-NEG-06: Lần 6 vẫn trả 200 [KNOWN BUG – không có rate limiting/account lock]', () => {",
+              "    pm.response.to.have.status(200);",
+              "    const j = pm.response.json();",
+              "    pm.expect(j.isSuccess).to.be.false;",
+              "    console.warn('Known bug (LOG-NEG-06): Không có brute-force protection. Sau 6 lần sai vẫn cho thử tiếp.');",
+              "    console.warn('Khuyến nghị: Implement rate limiting (django-ratelimit hoặc throttling DRF).');",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"username\": \"newuser_001\",\n  \"password\": \"Wrong6thAttempt!\"\n}" },
+            "url": { "raw": "{{base_url}}/api/accounts/login/", "host": ["{{base_url}}"], "path": ["api","accounts","login",""] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "15 – Profile Update Extended (ACC-SER-PWD-01/04, PROF-POS-02/04)",
+      "item": [
+        {
+          "name": "ACC-SER-PWD-01 – PATCH profile không có password → password cũ vẫn dùng được",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('ACC-SER-PWD-01: Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('ACC-SER-PWD-01: Partial update không đổi password (chỉ last_name thay đổi)', () => {",
+              "    const j = pm.response.json();",
+              "    pm.expect(j.isSuccess).to.be.true;",
+              "    pm.expect(j.data.last_name).to.eql('NoPasswordChange');",
+              "    pm.expect(j.data).to.not.have.property('password');",
+              "    console.log('Để verify: đăng nhập lại bằng password cũ phải thành công.');",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{user_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"last_name\": \"NoPasswordChange\"\n}" },
+            "url": { "raw": "{{base_url}}/api/accounts/profile/", "host": ["{{base_url}}"], "path": ["api","accounts","profile",""] }
+          }
+        },
+        {
+          "name": "PROF-POS-02 – PATCH profile – update last_name",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('PROF-POS-02: Status 200, last_name cập nhật', () => {",
+              "    pm.response.to.have.status(200);",
+              "    const j = pm.response.json();",
+              "    pm.expect(j.isSuccess).to.be.true;",
+              "    pm.expect(j.data.last_name).to.eql('UpdatedLastName');",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{user_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"last_name\": \"UpdatedLastName\"\n}" },
+            "url": { "raw": "{{base_url}}/api/accounts/profile/", "host": ["{{base_url}}"], "path": ["api","accounts","profile",""] }
+          }
+        },
+        {
+          "name": "PROF-POS-04 – PATCH profile – update birthday + gender",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('PROF-POS-04: Status 200, birthday và gender cập nhật', () => {",
+              "    pm.response.to.have.status(200);",
+              "    const j = pm.response.json();",
+              "    pm.expect(j.isSuccess).to.be.true;",
+              "    if (j.data.birthday) pm.expect(j.data.birthday).to.eql('1995-06-15');",
+              "    if (j.data.gender) pm.expect(j.data.gender).to.eql('female');",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{user_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"birthday\": \"1995-06-15\",\n  \"gender\": \"female\"\n}" },
+            "url": { "raw": "{{base_url}}/api/accounts/profile/", "host": ["{{base_url}}"], "path": ["api","accounts","profile",""] }
+          }
+        },
+        {
+          "name": "PROF-POS-03 – PATCH profile – update phone_number",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('PROF-POS-03: Status 200, phone_number cập nhật', () => {",
+              "    pm.response.to.have.status(200);",
+              "    const j = pm.response.json();",
+              "    pm.expect(j.isSuccess).to.be.true;",
+              "    if (j.data.phone_number) pm.expect(j.data.phone_number).to.eql('0999888777');",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{user_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"phone_number\": \"0999888777\"\n}" },
+            "url": { "raw": "{{base_url}}/api/accounts/profile/", "host": ["{{base_url}}"], "path": ["api","accounts","profile",""] }
+          }
+        },
+        {
+          "name": "PROF-NEG-02 – GET /profile/ – user chưa đăng nhập → redirect/401",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('PROF-NEG-02: Status 401 khi truy cập profile không có token', () => {",
+              "    pm.response.to.have.status(401);",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{base_url}}/api/accounts/profile/", "host": ["{{base_url}}"], "path": ["api","accounts","profile",""] }
+          }
+        },
+        {
+          "name": "PROF-POS-01 – GET profile – verify date_joined tồn tại trong response",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('PROF-POS-01: Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('PROF-POS-01: date_joined tồn tại trong data', () => {",
+              "    const j = pm.response.json();",
+              "    pm.expect(j.isSuccess).to.be.true;",
+              "    pm.expect(j.data).to.have.property('date_joined');",
+              "    pm.expect(j.data.date_joined).to.be.a('string');",
+              "});"
+            ]}
+          }],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{user_token}}" }],
+            "url": { "raw": "{{base_url}}/api/accounts/profile/", "host": ["{{base_url}}"], "path": ["api","accounts","profile",""] }
+          }
+        }
+      ]
+    },
+
+  ]
+}

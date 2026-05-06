@@ -1,0 +1,260 @@
+{
+  "info": {
+    "name": "Promotion API — Flight & Hotel",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:8000" },
+    { "key": "token", "value": "" },
+    { "key": "promotion_id", "value": "9" },
+    { "key": "room_promotion_id", "value": "6" },
+    { "key": "flight_promotion_id", "value": "6" },
+    { "key": "room_id", "value": "22" },
+    { "key": "flight_id", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "Public Promotion List",
+      "item": [
+        {
+          "name": "TC_PM_001 — Get promotion list (default pagination)",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/api/promotions/", "host": ["{{base_url}}"], "path": ["api", "promotions", ""] }
+          }
+        },
+        {
+          "name": "TC_PM_002 — Filter by type = flight",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/promotions/?type=flight",
+              "host": ["{{base_url}}"], "path": ["api", "promotions", ""],
+              "query": [{ "key": "type", "value": "flight" }]
+            }
+          }
+        },
+        {
+          "name": "TC_PM_003 — Filter by type = hotel",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/promotions/?type=hotel",
+              "host": ["{{base_url}}"], "path": ["api", "promotions", ""],
+              "query": [{ "key": "type", "value": "hotel" }]
+            }
+          }
+        },
+        {
+          "name": "TC_PM_004 — Filter by min_date",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/promotions/?min_date=2026-05-07",
+              "host": ["{{base_url}}"], "path": ["api", "promotions", ""],
+              "query": [{ "key": "min_date", "value": "2026-05-07" }]
+            }
+          }
+        },
+        {
+          "name": "TC_PM_005 — Sort by discount_percent",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/promotions/?sort=discount_percent",
+              "host": ["{{base_url}}"], "path": ["api", "promotions", ""],
+              "query": [{ "key": "sort", "value": "discount_percent" }]
+            }
+          }
+        },
+        {
+          "name": "TC_PM_006 — Get promotion detail by ID",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/api/promotions/{{promotion_id}}/", "host": ["{{base_url}}"], "path": ["api", "promotions", "{{promotion_id}}", ""] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin Promotion List & Management",
+      "item": [
+        {
+          "name": "TC_PM_007 — Admin list — filter by title",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/promotions/promotions-admin/?title=Sale",
+              "host": ["{{base_url}}"], "path": ["api", "promotions", "promotions-admin", ""],
+              "query": [{ "key": "title", "value": "Sale" }]
+            }
+          }
+        },
+        {
+          "name": "TC_PM_008 — Admin list — filter by discount_percent range",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/promotions/promotions-admin/?min_discount_percent=10&max_discount_percent=30",
+              "host": ["{{base_url}}"], "path": ["api", "promotions", "promotions-admin", ""],
+              "query": [
+                { "key": "min_discount_percent", "value": "10" },
+                { "key": "max_discount_percent", "value": "30" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC_PM_009 — Admin list — filter by discount_amount range",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/promotions/promotions-admin/?min_discount_amount=50&max_discount_amount=200",
+              "host": ["{{base_url}}"], "path": ["api", "promotions", "promotions-admin", ""],
+              "query": [
+                { "key": "min_discount_amount", "value": "50" },
+                { "key": "max_discount_amount", "value": "200" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC_PM_010 — Admin list — filter by date range",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/promotions/promotions-admin/?start_date_from=2026-01-01&end_date_to=2026-12-31",
+              "host": ["{{base_url}}"], "path": ["api", "promotions", "promotions-admin", ""],
+              "query": [
+                { "key": "start_date_from", "value": "2026-01-01" },
+                { "key": "end_date_to", "value": "2026-12-31" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC_PM_011 — Admin partial update promotion",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": { "raw": "{{base_url}}/api/promotions/promotions/{{promotion_id}}/update/", "host": ["{{base_url}}"], "path": ["api", "promotions", "promotions", "{{promotion_id}}", "update", ""] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"discount_percent\": 25\n}"
+            }
+          }
+        },
+        {
+          "name": "TC_PM_012 — Admin delete promotion",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{base_url}}/api/promotions/promotions/{{promotion_id}}/delete/", "host": ["{{base_url}}"], "path": ["api", "promotions", "promotions", "{{promotion_id}}", "delete", ""] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Room Promotion (Hotel)",
+      "item": [
+        {
+          "name": "TC_PM_013 — List room promotions — filter by promotion_id",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/promotions/room-promotions/?promotion_id={{promotion_id}}",
+              "host": ["{{base_url}}"], "path": ["api", "promotions", "room-promotions", ""],
+              "query": [{ "key": "promotion_id", "value": "{{promotion_id}}" }]
+            }
+          }
+        },
+        {
+          "name": "TC_PM_014 — List room promotions — filter by discount percent range",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/promotions/room-promotions/?min_discount_percent=5&max_discount_percent=20",
+              "host": ["{{base_url}}"], "path": ["api", "promotions", "room-promotions", ""],
+              "query": [
+                { "key": "min_discount_percent", "value": "5" },
+                { "key": "max_discount_percent", "value": "20" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Flight Promotion",
+      "item": [
+        {
+          "name": "TC_PM_015 — Get flight promotion detail",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{base_url}}/api/promotions/flight-promotions/{{flight_promotion_id}}/", "host": ["{{base_url}}"], "path": ["api", "promotions", "flight-promotions", "{{flight_promotion_id}}", ""] }
+          }
+        },
+        {
+          "name": "TC_PM_016 — Update flight promotion discount_percent",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": { "raw": "{{base_url}}/api/promotions/flight-promotions/{{flight_promotion_id}}/update/", "host": ["{{base_url}}"], "path": ["api", "promotions", "flight-promotions", "{{flight_promotion_id}}", "update", ""] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"discount_percent\": 8\n}"
+            }
+          }
+        },
+        {
+          "name": "TC_PM_017 — Delete flight promotion",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{base_url}}/api/promotions/flight-promotions/{{flight_promotion_id}}/delete/", "host": ["{{base_url}}"], "path": ["api", "promotions", "flight-promotions", "{{flight_promotion_id}}", "delete", ""] }
+          }
+        },
+        {
+          "name": "TC_PM_018 — List flight promotions — filter by promotion_id",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/promotions/flight-promotions/?promotion_id={{promotion_id}}",
+              "host": ["{{base_url}}"], "path": ["api", "promotions", "flight-promotions", ""],
+              "query": [{ "key": "promotion_id", "value": "{{promotion_id}}" }]
+            }
+          }
+        },
+        {
+          "name": "TC_PM_019 — List flight promotions — filter by discount percent range",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/promotions/flight-promotions/?min_discount_percent=10&max_discount_percent=20",
+              "host": ["{{base_url}}"], "path": ["api", "promotions", "flight-promotions", ""],
+              "query": [
+                { "key": "min_discount_percent", "value": "10" },
+                { "key": "max_discount_percent", "value": "20" }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

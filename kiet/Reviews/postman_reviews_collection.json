@@ -1,0 +1,844 @@
+{
+  "info": {
+    "name": "Agoda Reviews API",
+    "description": "Bộ test API cho module Reviews (agoda-be). Base URL: http://localhost:8000\n\n**Hướng dẫn sử dụng:**\n1. Import collection này vào Postman\n2. Tạo Environment với biến: `base_url = http://localhost:8000`, `access_token = ` (để trống, sẽ được tự động điền sau khi chạy TC-AUTH-01)\n3. Chạy TC-AUTH-01 trước để lấy token\n4. Chạy các test case theo thứ tự",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8000",
+      "type": "string"
+    },
+    {
+      "key": "access_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "review_id",
+      "value": "1",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "TC-AUTH-01 | Đăng nhập lấy JWT Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData.data && jsonData.data.access_token) {",
+                  "    pm.collectionVariables.set('access_token', jsonData.data.access_token);",
+                  "    pm.test('TC-AUTH-01 | Login thành công - status 200', function () {",
+                  "        pm.response.to.have.status(200);",
+                  "    });",
+                  "    pm.test('TC-AUTH-01 | Response có access_token', function () {",
+                  "        pm.expect(jsonData.data.access_token).to.be.a('string').and.not.empty;",
+                  "    });",
+                  "    console.log('Token đã lưu:', jsonData.data.access_token.substring(0, 20) + '...');",
+                  "} else {",
+                  "    pm.test('TC-AUTH-01 | Login thất bại - kiểm tra credentials', function () {",
+                  "        pm.expect(jsonData).to.have.property('data');",
+                  "    });",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"testuser@example.com\",\n  \"password\": \"TestPassword123!\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/accounts/login/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "accounts", "login", ""]
+            },
+            "description": "Đăng nhập để lấy JWT access_token. Token sẽ được tự động lưu vào collection variable."
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET - List Reviews",
+      "item": [
+        {
+          "name": "TC-RV-01 | Lấy danh sách reviews (không filter)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('TC-RV-01 | Status code là 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('TC-RV-01 | Response có trường isSuccess = true', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.isSuccess).to.eql(true);",
+                  "});",
+                  "pm.test('TC-RV-01 | Response có trường data là array', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.data).to.be.an('array');",
+                  "});",
+                  "pm.test('TC-RV-01 | Response có trường meta (pagination)', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.meta).to.have.property('totalItems');",
+                  "    pm.expect(json.meta).to.have.property('currentPage');",
+                  "    pm.expect(json.meta).to.have.property('itemsPerPage');",
+                  "    pm.expect(json.meta).to.have.property('totalPages');",
+                  "});",
+                  "// Lưu review_id đầu tiên để dùng ở các test sau",
+                  "var json = pm.response.json();",
+                  "if (json.data && json.data.length > 0) {",
+                  "    pm.collectionVariables.set('review_id', json.data[0].id);",
+                  "    console.log('Lưu review_id:', json.data[0].id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/reviews/reviews/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "reviews", "reviews", ""]
+            },
+            "description": "Lấy toàn bộ danh sách reviews, không cần auth. Mặc định 10 items/trang."
+          }
+        },
+        {
+          "name": "TC-RV-02 | Lấy reviews với filter service_type=1 (Hotel)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('TC-RV-02 | Status code là 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('TC-RV-02 | isSuccess = true', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.isSuccess).to.eql(true);",
+                  "});",
+                  "pm.test('TC-RV-02 | Tất cả reviews có service_type = 1', function () {",
+                  "    var json = pm.response.json();",
+                  "    json.data.forEach(function(item) {",
+                  "        pm.expect(item.service_type).to.eql(1);",
+                  "    });",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/reviews/reviews/?service_type=1",
+              "host": ["{{base_url}}"],
+              "path": ["api", "reviews", "reviews", ""],
+              "query": [{ "key": "service_type", "value": "1" }]
+            },
+            "description": "Lọc reviews theo service_type = 1 (Hotel)"
+          }
+        },
+        {
+          "name": "TC-RV-03 | Lấy reviews với filter service_ref_id=1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('TC-RV-03 | Status code là 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('TC-RV-03 | isSuccess = true', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.isSuccess).to.eql(true);",
+                  "});",
+                  "pm.test('TC-RV-03 | Tất cả reviews có service_ref_id = 1', function () {",
+                  "    var json = pm.response.json();",
+                  "    json.data.forEach(function(item) {",
+                  "        pm.expect(item.service_ref_id).to.eql(1);",
+                  "    });",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/reviews/reviews/?service_ref_id=1",
+              "host": ["{{base_url}}"],
+              "path": ["api", "reviews", "reviews", ""],
+              "query": [{ "key": "service_ref_id", "value": "1" }]
+            },
+            "description": "Lọc reviews theo service_ref_id = 1"
+          }
+        },
+        {
+          "name": "TC-RV-04 | Lấy reviews với pagination (page 1, size 5)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('TC-RV-04 | Status code là 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('TC-RV-04 | itemsPerPage = 5', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.meta.itemsPerPage).to.eql(5);",
+                  "});",
+                  "pm.test('TC-RV-04 | currentPage = 1', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.meta.currentPage).to.eql(1);",
+                  "});",
+                  "pm.test('TC-RV-04 | data.length <= 5', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.data.length).to.be.at.most(5);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/reviews/reviews/?current=1&pageSize=5",
+              "host": ["{{base_url}}"],
+              "path": ["api", "reviews", "reviews", ""],
+              "query": [
+                { "key": "current", "value": "1" },
+                { "key": "pageSize", "value": "5" }
+              ]
+            },
+            "description": "Kiểm tra phân trang: trang 1, 5 items/trang"
+          }
+        },
+        {
+          "name": "TC-RV-05 | Filter kết hợp service_type + service_ref_id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('TC-RV-05 | Status code là 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('TC-RV-05 | isSuccess = true', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.isSuccess).to.eql(true);",
+                  "});",
+                  "pm.test('TC-RV-05 | Data là array', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.data).to.be.an('array');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/reviews/reviews/?service_type=1&service_ref_id=1",
+              "host": ["{{base_url}}"],
+              "path": ["api", "reviews", "reviews", ""],
+              "query": [
+                { "key": "service_type", "value": "1" },
+                { "key": "service_ref_id", "value": "1" }
+              ]
+            },
+            "description": "Lọc kết hợp service_type=1 (Hotel) và service_ref_id=1"
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET - Review Detail",
+      "item": [
+        {
+          "name": "TC-RV-06 | Lấy chi tiết review hợp lệ",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('TC-RV-06 | Status code là 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('TC-RV-06 | isSuccess = true', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.isSuccess).to.eql(true);",
+                  "});",
+                  "pm.test('TC-RV-06 | message = Review details fetched successfully', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.message).to.eql('Review details fetched successfully');",
+                  "});",
+                  "pm.test('TC-RV-06 | data có trường id, rating, comment', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.data).to.have.property('id');",
+                  "    pm.expect(json.data).to.have.property('rating');",
+                  "    pm.expect(json.data).to.have.property('comment');",
+                  "    pm.expect(json.data).to.have.property('service_type');",
+                  "    pm.expect(json.data).to.have.property('created_at');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/reviews/reviews/{{review_id}}/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "reviews", "reviews", "{{review_id}}", ""]
+            },
+            "description": "Lấy chi tiết 1 review theo ID. Không cần auth."
+          }
+        },
+        {
+          "name": "TC-RV-07 | Lấy chi tiết review không tồn tại (ID=999999)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('TC-RV-07 | Status code là 404', function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/reviews/reviews/999999/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "reviews", "reviews", "999999", ""]
+            },
+            "description": "Lấy review với ID không tồn tại → 404"
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST - Create Review",
+      "item": [
+        {
+          "name": "TC-RV-08 | Tạo review cho Hotel (hợp lệ, có auth)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('TC-RV-08 | Status code là 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('TC-RV-08 | isSuccess = true', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.isSuccess).to.eql(true);",
+                  "});",
+                  "pm.test('TC-RV-08 | message = Review created successfully', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.message).to.eql('Review created successfully');",
+                  "});",
+                  "pm.test('TC-RV-08 | data có id mới', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.data.id).to.be.a('number');",
+                  "});",
+                  "pm.test('TC-RV-08 | rating = 5', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.data.rating).to.eql(5);",
+                  "});",
+                  "pm.test('TC-RV-08 | sentiment được phân tích tự động', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(['positive','negative','neutral']).to.include(json.data.sentiment);",
+                  "});",
+                  "// Lưu review_id mới tạo để dùng ở update/delete",
+                  "var json = pm.response.json();",
+                  "if (json.data && json.data.id) {",
+                  "    pm.collectionVariables.set('review_id', json.data.id);",
+                  "    console.log('Đã lưu review_id mới:', json.data.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{access_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"service_type\": 1,\n  \"service_ref_id\": 1,\n  \"rating\": 5,\n  \"comment\": \"Khách sạn rất tuyệt vời, dịch vụ xuất sắc, phòng sạch sẽ và thoáng mát!\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/reviews/reviews/create/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "reviews", "reviews", "create", ""]
+            },
+            "description": "Tạo review mới cho Hotel (service_type=1). Yêu cầu JWT token."
+          }
+        },
+        {
+          "name": "TC-RV-09 | Tạo review cho Activity (hợp lệ, có auth)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('TC-RV-09 | Status code là 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('TC-RV-09 | isSuccess = true', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.isSuccess).to.eql(true);",
+                  "});",
+                  "pm.test('TC-RV-09 | service_type = 4 (Activity)', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.data.service_type).to.eql(4);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{access_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"service_type\": 4,\n  \"service_ref_id\": 1,\n  \"rating\": 4,\n  \"comment\": \"Hoạt động thú vị, hướng dẫn viên nhiệt tình.\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/reviews/reviews/create/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "reviews", "reviews", "create", ""]
+            },
+            "description": "Tạo review cho Activity (service_type=4)."
+          }
+        },
+        {
+          "name": "TC-RV-10 | Tạo review cho Handbook (hợp lệ, có auth)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('TC-RV-10 | Status code là 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('TC-RV-10 | service_type = 5 (Handbook)', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.data.service_type).to.eql(5);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{access_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"service_type\": 5,\n  \"service_ref_id\": 1,\n  \"rating\": 3,\n  \"comment\": \"Cẩm nang khá hữu ích nhưng cần cập nhật thêm thông tin.\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/reviews/reviews/create/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "reviews", "reviews", "create", ""]
+            },
+            "description": "Tạo review cho Handbook (service_type=5)."
+          }
+        },
+        {
+          "name": "TC-RV-11 | Tạo review KHÔNG có token (unauthorized)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('TC-RV-11 | Status code là 401', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"service_type\": 1,\n  \"service_ref_id\": 1,\n  \"rating\": 4,\n  \"comment\": \"Test không có token\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/reviews/reviews/create/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "reviews", "reviews", "create", ""]
+            },
+            "description": "Tạo review không gửi Authorization header → 401 Unauthorized"
+          }
+        },
+        {
+          "name": "TC-RV-12 | Tạo review với service_ref_id không tồn tại → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('TC-RV-12 | Status code là 400 hoặc isSuccess = false', function () {",
+                  "    var json = pm.response.json();",
+                  "    var statusOk = pm.response.code === 400;",
+                  "    var bodyFail = json.isSuccess === false;",
+                  "    pm.expect(statusOk || bodyFail).to.eql(true);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{access_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"service_type\": 1,\n  \"service_ref_id\": 999999,\n  \"rating\": 4,\n  \"comment\": \"Test hotel không tồn tại\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/reviews/reviews/create/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "reviews", "reviews", "create", ""]
+            },
+            "description": "Tạo review với service_ref_id không tồn tại → 400 Bad Request"
+          }
+        },
+        {
+          "name": "TC-RV-13 | Tạo review thiếu service_type (bad request)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('TC-RV-13 | Status code là 400 hoặc isSuccess = false', function () {",
+                  "    var code = pm.response.code;",
+                  "    pm.expect(code === 400 || code === 200).to.be.ok;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{access_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"service_ref_id\": 1,\n  \"rating\": 4,\n  \"comment\": \"Thiếu service_type\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/reviews/reviews/create/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "reviews", "reviews", "create", ""]
+            },
+            "description": "Tạo review không truyền service_type → 400 hoặc isSuccess=false"
+          }
+        }
+      ]
+    },
+    {
+      "name": "PATCH - Update Review",
+      "item": [
+        {
+          "name": "TC-RV-14 | Cập nhật rating + comment (hợp lệ, có auth)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('TC-RV-14 | Status code là 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('TC-RV-14 | isSuccess = true', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.isSuccess).to.eql(true);",
+                  "});",
+                  "pm.test('TC-RV-14 | rating được cập nhật thành 3', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.data.rating).to.eql(3);",
+                  "});",
+                  "pm.test('TC-RV-14 | sentiment được tính lại tự động', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(['positive','negative','neutral']).to.include(json.data.sentiment);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{access_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rating\": 3,\n  \"comment\": \"Cập nhật: Dịch vụ tạm ổn, nhưng còn nhiều điều cần cải thiện.\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/reviews/reviews/{{review_id}}/update/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "reviews", "reviews", "{{review_id}}", "update", ""]
+            },
+            "description": "Cập nhật rating và comment. Sentiment sẽ được tự động tính lại."
+          }
+        },
+        {
+          "name": "TC-RV-15 | Cập nhật chỉ rating (partial update)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('TC-RV-15 | Status code là 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('TC-RV-15 | rating được cập nhật thành 1', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.data.rating).to.eql(1);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{access_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rating\": 1\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/reviews/reviews/{{review_id}}/update/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "reviews", "reviews", "{{review_id}}", "update", ""]
+            },
+            "description": "Partial update: chỉ cập nhật rating=1"
+          }
+        },
+        {
+          "name": "TC-RV-16 | Cập nhật review KHÔNG có token (unauthorized)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('TC-RV-16 | Status code là 401', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rating\": 2,\n  \"comment\": \"Không có token\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/reviews/reviews/{{review_id}}/update/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "reviews", "reviews", "{{review_id}}", "update", ""]
+            },
+            "description": "Cập nhật review không có token → 401 Unauthorized"
+          }
+        },
+        {
+          "name": "TC-RV-17 | Cập nhật review không tồn tại (ID=999999)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('TC-RV-17 | Status code là 404', function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{access_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rating\": 2\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/reviews/reviews/999999/update/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "reviews", "reviews", "999999", "update", ""]
+            },
+            "description": "Cập nhật review với ID không tồn tại → 404"
+          }
+        }
+      ]
+    },
+    {
+      "name": "DELETE - Delete Review",
+      "item": [
+        {
+          "name": "TC-RV-18 | Xóa review KHÔNG có token (unauthorized)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('TC-RV-18 | Status code là 401', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/reviews/reviews/{{review_id}}/delete/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "reviews", "reviews", "{{review_id}}", "delete", ""]
+            },
+            "description": "Xóa review không có token → 401 Unauthorized"
+          }
+        },
+        {
+          "name": "TC-RV-19 | Xóa review không tồn tại (ID=999999)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('TC-RV-19 | Status code là 404', function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{access_token}}" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/reviews/reviews/999999/delete/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "reviews", "reviews", "999999", "delete", ""]
+            },
+            "description": "Xóa review với ID không tồn tại → 404"
+          }
+        },
+        {
+          "name": "TC-RV-20 | Xóa review hợp lệ (có auth) - Chạy CUỐI CÙNG",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('TC-RV-20 | Status code là 200 hoặc 204', function () {",
+                  "    pm.expect([200, 204]).to.include(pm.response.code);",
+                  "});",
+                  "// Kiểm tra body nếu có",
+                  "if (pm.response.code === 200) {",
+                  "    pm.test('TC-RV-20 | isSuccess = true (nếu có body)', function () {",
+                  "        var json = pm.response.json();",
+                  "        pm.expect(json.isSuccess).to.eql(true);",
+                  "    });",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{access_token}}" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/reviews/reviews/{{review_id}}/delete/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "reviews", "reviews", "{{review_id}}", "delete", ""]
+            },
+            "description": "Xóa review thành công. Chạy sau TC-RV-08 để dùng review_id mới tạo. → 200 hoặc 204"
+          }
+        }
+      ]
+    }
+  ]
+}

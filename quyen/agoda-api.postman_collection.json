@@ -1,0 +1,2156 @@
+{
+  "info": {
+    "_postman_id": "agoda-api-tests",
+    "name": "Agoda API - Payment & Booking Tests",
+    "description": "Bộ test API tự động cho module Payment & Booking của hệ thống Agoda. Sử dụng Newman để chạy qua command line.\n\n**Prep:**\n1. Restore `Dump20260331.sql` vào MySQL database `agoda`\n2. Chạy `testdata.sql` để thêm dữ liệu test\n3. Backend server chạy tại `http://localhost:8000`\n\n**Run:**\n```bash\nnewman run agoda-api.postman_collection.json \\\n  -e agoda-api.postman_environment.json \\\n  -r cli,html,junit \\\n  --html-export newman-report.html\n```",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8000",
+      "type": "string"
+    },
+    {
+      "key": "apiBase",
+      "value": "{{baseUrl}}/api",
+      "type": "string"
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessTokenCustomer}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "0. Setup - Login & Get Tokens",
+      "item": [
+        {
+          "name": "Login - Customer (haikeke)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Login customer thành công', function() {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Response có access token', function() {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.isSuccess).to.eql(true);",
+                  "    pm.expect(jsonData.data).to.have.property('access');",
+                  "    pm.expect(jsonData.data).to.have.property('refresh');",
+                  "});",
+                  "",
+                  "pm.test('Lưu access token', function() {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.environment.set('accessTokenCustomer', jsonData.data.access);",
+                  "    pm.environment.set('refreshTokenCustomer', jsonData.data.refresh);",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "_lastExecutionId": "login-customer"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"username\": \"haikeke\",\n    \"password\": \"123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{apiBase}}/accounts/login/",
+              "host": ["{{apiBase}}"],
+              "path": ["accounts", "login", ""]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login - Admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Login admin thành công', function() {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Lưu admin access token', function() {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.environment.set('accessTokenAdmin', jsonData.data.access);",
+                  "    pm.environment.set('refreshTokenAdmin', jsonData.data.refresh);",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "_lastExecutionId": "login-admin"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"username\": \"admin\",\n    \"password\": \"123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{apiBase}}/accounts/login/",
+              "host": ["{{apiBase}}"],
+              "path": ["accounts", "login", ""]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login - Staff (hotelstaff1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Login staff thành công', function() {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Lưu staff access token', function() {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.environment.set('accessTokenStaff', jsonData.data.access);",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "_lastExecutionId": "login-staff"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"username\": \"hotelstaff1\",\n    \"password\": \"123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{apiBase}}/accounts/login/",
+              "host": ["{{apiBase}}"],
+              "path": ["accounts", "login", ""]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login - Airstaff (airstaff1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Login airstaff thành công', function() {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Lưu airstaff access token', function() {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.environment.set('accessTokenAirstaff', jsonData.data.access);",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "_lastExecutionId": "login-airstaff"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"username\": \"airstaff1\",\n    \"password\": \"123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{apiBase}}/accounts/login/",
+              "host": ["{{apiBase}}"],
+              "path": ["accounts", "login", ""]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "1. Module Payment",
+      "item": [
+        {
+          "name": "1.1 Payment List",
+          "item": [
+            {
+              "name": "TC-PAY-001 - Xem tất cả payment (admin)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('HTTP 200', function() {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test('Response thành công', function() {",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(jsonData.isSuccess).to.eql(true);",
+                      "});",
+                      "",
+                      "pm.test('Data là array', function() {",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(jsonData.data).to.be.an('array');",
+                      "});",
+                      "",
+                      "pm.test('Pagination metadata tồn tại', function() {",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(jsonData.meta).to.be.an('object');",
+                      "    pm.expect(jsonData.meta).to.have.property('totalItems');",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "_lastExecutionId": "tc-pay-001"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessTokenAdmin}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{apiBase}}/payments/payments/",
+                  "host": ["{{apiBase}}"],
+                  "path": ["payments", "payments", ""]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "TC-PAY-002 - Xem payment của booking cụ thể",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('HTTP 200', function() {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test('Response thành công', function() {",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(jsonData.isSuccess).to.eql(true);",
+                      "});",
+                      "",
+                      "pm.test('Payment thuộc booking_id=3', function() {",
+                      "    var jsonData = pm.response.json();",
+                      "    var payments = jsonData.data;",
+                      "    if (payments && payments.length > 0) {",
+                      "        pm.expect(payments[0].booking.id).to.eql(3);",
+                      "    }",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "_lastExecutionId": "tc-pay-002"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessTokenCustomer}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{apiBase}}/payments/payments/?booking__id=3",
+                  "host": ["{{apiBase}}"],
+                  "path": ["payments", "payments", ""],
+                  "query": [
+                    {
+                      "key": "booking__id",
+                      "value": "3"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "TC-PAY-003 - Xem payment đã hoàn tiền",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('HTTP 200', function() {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test('Response thành công', function() {",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(jsonData.isSuccess).to.eql(true);",
+                      "});",
+                      "",
+                      "pm.test('Tồn tại payment có status=7 (REFUNDED)', function() {",
+                      "    var jsonData = pm.response.json();",
+                      "    var payments = jsonData.data || [];",
+                      "    var refundedExists = payments.some(function(p) {",
+                      "        return String(p.status) === '7';",
+                      "    });",
+                      "    pm.expect(refundedExists).to.eql(true);",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "_lastExecutionId": "tc-pay-003"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessTokenCustomer}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{apiBase}}/payments/payments/?status=7",
+                  "host": ["{{apiBase}}"],
+                  "path": ["payments", "payments", ""],
+                  "query": [
+                    {
+                      "key": "status",
+                      "value": "7"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "TC-PAY-004 - Filter payment theo status",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('HTTP 200', function() {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test('Response thành công', function() {",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(jsonData.isSuccess).to.eql(true);",
+                      "});",
+                      "",
+                      "pm.test('Tất cả payment có status=2 (SUCCESS)', function() {",
+                      "    var jsonData = pm.response.json();",
+                      "    var payments = jsonData.data || [];",
+                      "    payments.forEach(function(p) {",
+                      "        pm.expect(String(p.status)).to.eql('2');",
+                      "    });",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "_lastExecutionId": "tc-pay-004"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessTokenCustomer}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{apiBase}}/payments/payments/?status=2",
+                  "host": ["{{apiBase}}"],
+                  "path": ["payments", "payments", ""],
+                  "query": [
+                    {
+                      "key": "status",
+                      "value": "2"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "TC-PAY-005 - Không có payment khi user không có dữ liệu",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('HTTP 200', function() {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test('Data array rỗng', function() {",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(jsonData.data).to.be.an('array');",
+                      "    pm.expect(jsonData.data.length).to.eql(0);",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "_lastExecutionId": "tc-pay-005"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessTokenCustomer}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{apiBase}}/payments/payments/?booking__user_id=999",
+                  "host": ["{{apiBase}}"],
+                  "path": ["payments", "payments", ""],
+                  "query": [
+                    {
+                      "key": "booking__user_id",
+                      "value": "999"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "1.2 Payment Detail",
+          "item": [
+            {
+              "name": "TC-PAY-006 - Xem chi tiết payment thành công",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('HTTP 200', function() {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test('Response thành công', function() {",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(jsonData.isSuccess).to.eql(true);",
+                      "});",
+                      "",
+                      "pm.test('Payment có amount=1,200,000', function() {",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(jsonData.data.amount).to.eql(1200000);",
+                      "});",
+                      "",
+                      "pm.test('Payment có status=2 (SUCCESS)', function() {",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(String(jsonData.data.status)).to.eql('2');",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "_lastExecutionId": "tc-pay-006"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessTokenCustomer}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{apiBase}}/payments/payments/{{paymentId2}}/",
+                  "host": ["{{apiBase}}"],
+                  "path": ["payments", "payments", "{{paymentId2}}", ""]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "TC-PAY-007 - Xem chi tiết payment đã hoàn tiền",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('HTTP 200', function() {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test('Response thành công', function() {",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(jsonData.isSuccess).to.eql(true);",
+                      "});",
+                      "",
+                      "pm.test('Payment có status=7 (REFUNDED)', function() {",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(String(jsonData.data.status)).to.eql('7');",
+                      "});",
+                      "",
+                      "pm.test('Payment có booking_id=8', function() {",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(jsonData.data.booking.id).to.eql(8);",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "_lastExecutionId": "tc-pay-007"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessTokenCustomer}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{apiBase}}/payments/payments/{{paymentId7}}/",
+                  "host": ["{{apiBase}}"],
+                  "path": ["payments", "payments", "{{paymentId7}}", ""]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "TC-PAY-008 - Xem payment không tồn tại",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('HTTP 404', function() {",
+                      "    pm.response.to.have.status(404);",
+                      "});",
+                      "",
+                      "pm.test('Response báo lỗi', function() {",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(jsonData.detail).to.not.be.undefined;",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "_lastExecutionId": "tc-pay-008"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessTokenCustomer}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{apiBase}}/payments/payments/{{nonExistentId}}/",
+                  "host": ["{{apiBase}}"],
+                  "path": ["payments", "payments", "{{nonExistentId}}", ""]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "1.3 Payment Update",
+          "item": [
+            {
+              "name": "TC-PAY-009 - Update payment status -> PAID (6)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('HTTP 200', function() {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test('Response thành công', function() {",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(jsonData.isSuccess).to.eql(true);",
+                      "});",
+                      "",
+                      "pm.test('Status = 6 (PAID)', function() {",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(String(jsonData.data.status)).to.eql('6');",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "_lastExecutionId": "tc-pay-009"
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessTokenStaff}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"status\": \"6\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{apiBase}}/payments/payments/{{paymentId5}}/update/",
+                  "host": ["{{apiBase}}"],
+                  "path": ["payments", "payments", "{{paymentId5}}", "update", ""]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "TC-PAY-010 - Update payment status -> REFUNDED (7)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('HTTP 200', function() {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test('Response thành công', function() {",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(jsonData.isSuccess).to.eql(true);",
+                      "});",
+                      "",
+                      "pm.test('Status = 7 (REFUNDED)', function() {",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(String(jsonData.data.status)).to.eql('7');",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "_lastExecutionId": "tc-pay-010"
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessTokenStaff}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"status\": \"7\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{apiBase}}/payments/payments/{{paymentId2}}/update/",
+                  "host": ["{{apiBase}}"],
+                  "path": ["payments", "payments", "{{paymentId2}}", "update", ""]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "TC-PAY-011 - Update payment không tồn tại",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('HTTP 404', function() {",
+                      "    pm.response.to.have.status(404);",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "_lastExecutionId": "tc-pay-011"
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessTokenStaff}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"status\": \"6\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{apiBase}}/payments/payments/{{nonExistentId}}/update/",
+                  "host": ["{{apiBase}}"],
+                  "path": ["payments", "payments", "{{nonExistentId}}", "update", ""]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "TC-PAY-012 - Update payment với status không hợp lệ",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('HTTP 400', function() {",
+                      "    pm.response.to.have.status(400);",
+                      "});",
+                      "",
+                      "pm.test('Response báo lỗi', function() {",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(jsonData.isSuccess).to.eql(false);",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "_lastExecutionId": "tc-pay-012"
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessTokenStaff}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"status\": \"invalid\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{apiBase}}/payments/payments/{{paymentId5}}/update/",
+                  "host": ["{{apiBase}}"],
+                  "path": ["payments", "payments", "{{paymentId5}}", "update", ""]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "1.4 Payment Delete",
+          "item": [
+            {
+              "name": "TC-PAY-013 - Xóa payment hợp lệ (Hotel)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('HTTP 200 hoặc 204', function() {",
+                      "    var status = pm.response.code;",
+                      "    pm.expect([200, 204]).to.include(status);",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "_lastExecutionId": "tc-pay-013"
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessTokenStaff}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{apiBase}}/payments/payments/{{paymentId6}}/delete/",
+                  "host": ["{{apiBase}}"],
+                  "path": ["payments", "payments", "{{paymentId6}}", "delete", ""]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "TC-PAY-014 - Xóa payment hợp lệ (Flight)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('HTTP 200 hoặc 204', function() {",
+                      "    var status = pm.response.code;",
+                      "    pm.expect([200, 204]).to.include(status);",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "_lastExecutionId": "tc-pay-014"
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessTokenStaff}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{apiBase}}/payments/payments/{{paymentId3}}/delete/",
+                  "host": ["{{apiBase}}"],
+                  "path": ["payments", "payments", "{{paymentId3}}", "delete", ""]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "TC-PAY-015 - Xóa payment không tồn tại",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('HTTP 404', function() {",
+                      "    pm.response.to.have.status(404);",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "_lastExecutionId": "tc-pay-015"
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessTokenStaff}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{apiBase}}/payments/payments/{{nonExistentId}}/delete/",
+                  "host": ["{{apiBase}}"],
+                  "path": ["payments", "payments", "{{nonExistentId}}", "delete", ""]
+                }
+              },
+              "response": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Module Booking",
+      "item": [
+        {
+          "name": "2.1 Xem danh sách Booking",
+          "item": [
+            {
+              "name": "TC-BK-001 - Xem tất cả booking của haikeke",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('HTTP 200', function() {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test('Response thành công', function() {",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(jsonData.isSuccess).to.eql(true);",
+                      "});",
+                      "",
+                      "pm.test('Có ít nhất 1 booking', function() {",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(jsonData.data.length).to.be.at.least(1);",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "_lastExecutionId": "tc-bk-001"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessTokenCustomer}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{apiBase}}/bookings/?email=haikeke3107@gmail.com",
+                  "host": ["{{apiBase}}"],
+                  "path": ["bookings", ""],
+                  "query": [
+                    {
+                      "key": "email",
+                      "value": "haikeke3107@gmail.com"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "TC-BK-002 - Filter booking theo service_type=FLIGHT",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('HTTP 200', function() {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test('Response thành công', function() {",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(jsonData.isSuccess).to.eql(true);",
+                      "});",
+                      "",
+                      "pm.test('Tất cả booking có service_type=3 (FLIGHT)', function() {",
+                      "    var jsonData = pm.response.json();",
+                      "    var bookings = jsonData.data || [];",
+                      "    bookings.forEach(function(b) {",
+                      "        pm.expect(b.service_type).to.eql(3);",
+                      "    });",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "_lastExecutionId": "tc-bk-002"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessTokenCustomer}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{apiBase}}/bookings/?email=haikeke3107@gmail.com&service_type=3",
+                  "host": ["{{apiBase}}"],
+                  "path": ["bookings", ""],
+                  "query": [
+                    {
+                      "key": "email",
+                      "value": "haikeke3107@gmail.com"
+                    },
+                    {
+                      "key": "service_type",
+                      "value": "3"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "TC-BK-003 - Filter booking theo service_type=HOTEL",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('HTTP 200', function() {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test('Response thành công', function() {",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(jsonData.isSuccess).to.eql(true);",
+                      "});",
+                      "",
+                      "pm.test('Tất cả booking có service_type=1 (HOTEL)', function() {",
+                      "    var jsonData = pm.response.json();",
+                      "    var bookings = jsonData.data || [];",
+                      "    bookings.forEach(function(b) {",
+                      "        pm.expect(b.service_type).to.eql(1);",
+                      "    });",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "_lastExecutionId": "tc-bk-003"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessTokenCustomer}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{apiBase}}/bookings/?email=haikeke3107@gmail.com&service_type=1",
+                  "host": ["{{apiBase}}"],
+                  "path": ["bookings", ""],
+                  "query": [
+                    {
+                      "key": "email",
+                      "value": "haikeke3107@gmail.com"
+                    },
+                    {
+                      "key": "service_type",
+                      "value": "1"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "2.2 Xem chi tiết Booking",
+          "item": [
+            {
+              "name": "TC-BK-004 - Xem booking CONFIRMED",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('HTTP 200', function() {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test('Booking có status=2 (CONFIRMED)', function() {",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(jsonData.status).to.eql(2);",
+                      "});",
+                      "",
+                      "pm.test('Booking có payment_status=2 (SUCCESS)', function() {",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(jsonData.payment_status).to.eql(2);",
+                      "});",
+                      "",
+                      "pm.test('Booking code = AGDB00003', function() {",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(jsonData.booking_code).to.eql('AGDB00003');",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "_lastExecutionId": "tc-bk-004"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessTokenCustomer}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{apiBase}}/bookings/{{bookingId3}}/",
+                  "host": ["{{apiBase}}"],
+                  "path": ["bookings", "{{bookingId3}}", ""]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "TC-BK-005 - Xem booking COMPLETED",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('HTTP 200', function() {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test('Booking có status=4 (COMPLETED)', function() {",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(jsonData.status).to.eql(4);",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "_lastExecutionId": "tc-bk-005"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessTokenCustomer}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{apiBase}}/bookings/{{bookingId4}}/",
+                  "host": ["{{apiBase}}"],
+                  "path": ["bookings", "{{bookingId4}}", ""]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "TC-BK-006 - Xem booking CANCELLED",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('HTTP 200', function() {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test('Booking có status=3 (CANCELLED)', function() {",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(jsonData.status).to.eql(3);",
+                      "});",
+                      "",
+                      "pm.test('Refund amount = 950,000', function() {",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(jsonData.refund_amount).to.eql(950000);",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "_lastExecutionId": "tc-bk-006"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessTokenCustomer}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{apiBase}}/bookings/{{bookingId5}}/",
+                  "host": ["{{apiBase}}"],
+                  "path": ["bookings", "{{bookingId5}}", ""]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "TC-BK-007 - Xem booking HOTEL CONFIRMED",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('HTTP 200', function() {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test('Booking có service_type=1 (HOTEL)', function() {",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(jsonData.service_type).to.eql(1);",
+                      "});",
+                      "",
+                      "pm.test('Booking có status=2 (CONFIRMED)', function() {",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(jsonData.status).to.eql(2);",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "_lastExecutionId": "tc-bk-007"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessTokenCustomer}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{apiBase}}/bookings/{{bookingId6}}/",
+                  "host": ["{{apiBase}}"],
+                  "path": ["bookings", "{{bookingId6}}", ""]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "TC-BK-008 - Xem booking không tồn tại",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('HTTP 404', function() {",
+                      "    pm.response.to.have.status(404);",
+                      "});",
+                      "",
+                      "pm.test('Response báo lỗi', function() {",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(jsonData.detail).to.not.be.undefined;",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "_lastExecutionId": "tc-bk-008"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessTokenCustomer}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{apiBase}}/bookings/{{nonExistentId}}/",
+                  "host": ["{{apiBase}}"],
+                  "path": ["bookings", "{{nonExistentId}}", ""]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "2.3 Hủy Booking (Cancel)",
+          "item": [
+            {
+              "name": "TC-BK-009 - Hủy flight booking CONFIRMED - FULL REFUND 100%",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('HTTP 200', function() {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test('Response thành công', function() {",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(jsonData.isSuccess).to.eql(true);",
+                      "});",
+                      "",
+                      "pm.test('Refund amount = 1,200,000 (100%)', function() {",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(jsonData.refund_amount).to.eql(1200000);",
+                      "});",
+                      "",
+                      "pm.test('Message chứa thông báo hủy thành công', function() {",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(jsonData.message).to.not.be.empty;",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "_lastExecutionId": "tc-bk-009"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessTokenCustomer}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{apiBase}}/bookings/{{bookingId3}}/cancel/",
+                  "host": ["{{apiBase}}"],
+                  "path": ["bookings", "{{bookingId3}}", "cancel", ""]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "TC-BK-010 - Hủy hotel booking CONFIRMED - PARTIAL REFUND 50%",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('HTTP 200', function() {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test('Response thành công', function() {",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(jsonData.isSuccess).to.eql(true);",
+                      "});",
+                      "",
+                      "pm.test('Refund amount = 767,000 (50%)', function() {",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(jsonData.refund_amount).to.eql(767000);",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "_lastExecutionId": "tc-bk-010"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessTokenCustomer}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{apiBase}}/bookings/{{bookingId6}}/cancel/",
+                  "host": ["{{apiBase}}"],
+                  "path": ["bookings", "{{bookingId6}}", "cancel", ""]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "TC-BK-011 - Hủy booking đã CANCELLED",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('HTTP 400', function() {",
+                      "    pm.response.to.have.status(400);",
+                      "});",
+                      "",
+                      "pm.test('Response báo lỗi', function() {",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(jsonData.isSuccess).to.eql(false);",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "_lastExecutionId": "tc-bk-011"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessTokenCustomer}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{apiBase}}/bookings/{{bookingId5}}/cancel/",
+                  "host": ["{{apiBase}}"],
+                  "path": ["bookings", "{{bookingId5}}", "cancel", ""]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "TC-BK-012 - Hủy booking đã COMPLETED",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('HTTP 400', function() {",
+                      "    pm.response.to.have.status(400);",
+                      "});",
+                      "",
+                      "pm.test('Response báo lỗi', function() {",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(jsonData.isSuccess).to.eql(false);",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "_lastExecutionId": "tc-bk-012"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessTokenCustomer}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{apiBase}}/bookings/{{bookingId4}}/cancel/",
+                  "host": ["{{apiBase}}"],
+                  "path": ["bookings", "{{bookingId4}}", "cancel", ""]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "TC-BK-013 - Hủy booking không tồn tại",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('HTTP 404', function() {",
+                      "    pm.response.to.have.status(404);",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "_lastExecutionId": "tc-bk-013"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessTokenCustomer}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{apiBase}}/bookings/{{nonExistentId}}/cancel/",
+                  "host": ["{{apiBase}}"],
+                  "path": ["bookings", "{{nonExistentId}}", "cancel", ""]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "2.4 Đặt lại Booking (Rebook)",
+          "item": [
+            {
+              "name": "TC-BK-014 - Rebook flight đã hủy",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('HTTP 201', function() {",
+                      "    pm.response.to.have.status(201);",
+                      "});",
+                      "",
+                      "pm.test('Response thành công', function() {",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(jsonData.isSuccess).to.eql(true);",
+                      "});",
+                      "",
+                      "pm.test('Có new_booking_id', function() {",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(jsonData.new_booking_id).to.not.be.undefined;",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "_lastExecutionId": "tc-bk-014"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessTokenCustomer}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{apiBase}}/bookings/{{bookingId5}}/rebook/",
+                  "host": ["{{apiBase}}"],
+                  "path": ["bookings", "{{bookingId5}}", "rebook", ""]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "TC-BK-015 - Rebook hotel đã hủy",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('HTTP 201', function() {",
+                      "    pm.response.to.have.status(201);",
+                      "});",
+                      "",
+                      "pm.test('Response thành công', function() {",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(jsonData.isSuccess).to.eql(true);",
+                      "});",
+                      "",
+                      "pm.test('Có new_booking_id', function() {",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(jsonData.new_booking_id).to.not.be.undefined;",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "_lastExecutionId": "tc-bk-015"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessTokenCustomer}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{apiBase}}/bookings/{{bookingId8}}/rebook/",
+                  "host": ["{{apiBase}}"],
+                  "path": ["bookings", "{{bookingId8}}", "rebook", ""]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "TC-BK-016 - Rebook booking chưa hủy - CONFIRMED",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('HTTP 400', function() {",
+                      "    pm.response.to.have.status(400);",
+                      "});",
+                      "",
+                      "pm.test('Response báo lỗi', function() {",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(jsonData.detail).to.not.be.undefined;",
+                      "});",
+                      "",
+                      "pm.test('Message chứa thông báo chỉ có thể đặt lại từ booking đã hủy', function() {",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(jsonData.message).to.include('hủy');",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "_lastExecutionId": "tc-bk-016"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessTokenCustomer}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{apiBase}}/bookings/{{bookingId3}}/rebook/",
+                  "host": ["{{apiBase}}"],
+                  "path": ["bookings", "{{bookingId3}}", "rebook", ""]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "TC-BK-017 - Rebook booking COMPLETED",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('HTTP 400', function() {",
+                      "    pm.response.to.have.status(400);",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "_lastExecutionId": "tc-bk-017"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessTokenCustomer}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{apiBase}}/bookings/{{bookingId4}}/rebook/",
+                  "host": ["{{apiBase}}"],
+                  "path": ["bookings", "{{bookingId4}}", "rebook", ""]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "2.5 Refund Policy",
+          "item": [
+            {
+              "name": "TC-BK-018 - Xem tất cả refund policies",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('HTTP 200', function() {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test('Response thành công', function() {",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(jsonData.isSuccess).to.eql(true);",
+                      "});",
+                      "",
+                      "pm.test('Có 2 refund policies', function() {",
+                      "    var jsonData = pm.response.json();",
+                      "    var policies = jsonData.data || [];",
+                      "    pm.expect(policies.length).to.eql(2);",
+                      "});",
+                      "",
+                      "pm.test('Tồn tại FLIGHT policy (100%)', function() {",
+                      "    var jsonData = pm.response.json();",
+                      "    var policies = jsonData.data || [];",
+                      "    var flightPolicy = policies.find(function(p) {",
+                      "        return p.service_type === 3;",
+                      "    });",
+                      "    pm.expect(flightPolicy).to.not.be.undefined;",
+                      "    pm.expect(flightPolicy.refund_percentage).to.eql(100);",
+                      "});",
+                      "",
+                      "pm.test('Tồn tại HOTEL policy (50%)', function() {",
+                      "    var jsonData = pm.response.json();",
+                      "    var policies = jsonData.data || [];",
+                      "    var hotelPolicy = policies.find(function(p) {",
+                      "        return p.service_type === 1;",
+                      "    });",
+                      "    pm.expect(hotelPolicy).to.not.be.undefined;",
+                      "    pm.expect(hotelPolicy.refund_percentage).to.eql(50);",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "_lastExecutionId": "tc-bk-018"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessTokenAdmin}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{apiBase}}/bookings/refund-policies/",
+                  "host": ["{{apiBase}}"],
+                  "path": ["bookings", "refund-policies", ""]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "TC-BK-019 - Filter refund policy theo service_type=FLIGHT",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('HTTP 200', function() {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test('Response thành công', function() {",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(jsonData.isSuccess).to.eql(true);",
+                      "});",
+                      "",
+                      "pm.test('Tất cả policies có service_type=3 (FLIGHT)', function() {",
+                      "    var jsonData = pm.response.json();",
+                      "    var policies = jsonData.data || [];",
+                      "    policies.forEach(function(p) {",
+                      "        pm.expect(p.service_type).to.eql(3);",
+                      "    });",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "_lastExecutionId": "tc-bk-019"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessTokenAdmin}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{apiBase}}/bookings/refund-policies/?service_type=3",
+                  "host": ["{{apiBase}}"],
+                  "path": ["bookings", "refund-policies", ""],
+                  "query": [
+                    {
+                      "key": "service_type",
+                      "value": "3"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "TC-BK-020 - Filter refund policy is_active=true",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('HTTP 200', function() {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test('Response thành công', function() {",
+                      "    var jsonData = pm.response.json();",
+                      "    pm.expect(jsonData.isSuccess).to.eql(true);",
+                      "});",
+                      "",
+                      "pm.test('Tất cả policies có is_active=true', function() {",
+                      "    var jsonData = pm.response.json();",
+                      "    var policies = jsonData.data || [];",
+                      "    policies.forEach(function(p) {",
+                      "        pm.expect(p.is_active).to.eql(true);",
+                      "    });",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "_lastExecutionId": "tc-bk-020"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessTokenAdmin}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{apiBase}}/bookings/refund-policies/?is_active=true",
+                  "host": ["{{apiBase}}"],
+                  "path": ["bookings", "refund-policies", ""],
+                  "query": [
+                    {
+                      "key": "is_active",
+                      "value": "true"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Cleanup - Rollback & Logout",
+      "item": [
+        {
+          "name": "Rollback Test Data (via API)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "console.log('Test data rollback - chạy rollback SQL script sau khi test hoàn tất');"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "_lastExecutionId": "rollback"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{apiBase}}/",
+              "host": ["{{apiBase}}"],
+              "path": [""]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

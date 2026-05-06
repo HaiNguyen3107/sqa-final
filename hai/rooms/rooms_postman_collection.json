@@ -1,0 +1,157 @@
+{
+  "info": {
+    "name": "Agoda - Rooms Module",
+    "_postman_id": "agoda-rooms-collection-v1",
+    "description": "API test collection for Rooms module",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8000",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "TC_RM_001 - Get all available rooms",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/rooms/rooms/",
+          "host": ["{{base_url}}"],
+          "path": ["api", "rooms", "rooms", ""]
+        }
+      }
+    },
+    {
+      "name": "TC_RM_002 - Pagination page 1, 5 items",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/rooms/rooms/?pageSize=5&current=1",
+          "host": ["{{base_url}}"],
+          "path": ["api", "rooms", "rooms", ""],
+          "query": [
+            { "key": "pageSize", "value": "5" },
+            { "key": "current", "value": "1" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "TC_RM_003 - Filter by hotel_id=8",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/rooms/rooms/?hotel_id=8",
+          "host": ["{{base_url}}"],
+          "path": ["api", "rooms", "rooms", ""],
+          "query": [
+            { "key": "hotel_id", "value": "8" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "TC_RM_004 - Filter by adults capacity >= 2",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/rooms/rooms/?adults=2",
+          "host": ["{{base_url}}"],
+          "path": ["api", "rooms", "rooms", ""],
+          "query": [
+            { "key": "adults", "value": "2" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "TC_RM_005 - Filter by date range",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/rooms/rooms/?start_date=2025-12-01&end_date=2025-12-07",
+          "host": ["{{base_url}}"],
+          "path": ["api", "rooms", "rooms", ""],
+          "query": [
+            { "key": "start_date", "value": "2025-12-01" },
+            { "key": "end_date", "value": "2025-12-07" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "TC_RM_006 - Get room detail id=24",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/rooms/rooms/24/",
+          "host": ["{{base_url}}"],
+          "path": ["api", "rooms", "rooms", "24", ""]
+        }
+      }
+    },
+    {
+      "name": "TC_RM_007 - Get room not found id=99999",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/rooms/rooms/99999/",
+          "host": ["{{base_url}}"],
+          "path": ["api", "rooms", "rooms", "99999", ""]
+        }
+      }
+    },
+    {
+      "name": "TC_RM_008 - Create room with invalid body",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/rooms/rooms/create/",
+          "host": ["{{base_url}}"],
+          "path": ["api", "rooms", "rooms", "create", ""]
+        }
+      }
+    },
+    {
+      "name": "TC_RM_009 - Get all amenities",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/rooms/amenities/",
+          "host": ["{{base_url}}"],
+          "path": ["api", "rooms", "amenities", ""]
+        }
+      }
+    },
+    {
+      "name": "TC_RM_010 - Get amenity detail id=9",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/rooms/amenities/9/",
+          "host": ["{{base_url}}"],
+          "path": ["api", "rooms", "amenities", "9", ""]
+        }
+      }
+    }
+  ]
+}

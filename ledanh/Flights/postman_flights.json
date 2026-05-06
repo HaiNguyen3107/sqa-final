@@ -1,0 +1,735 @@
+{
+  "info": {
+    "name": "Flight API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:8000" },
+    { "key": "token", "value": "" },
+    { "key": "flight_id", "value": "1" },
+    { "key": "leg_id", "value": "1" },
+    { "key": "seat_class_id", "value": "1" },
+    { "key": "booking_id", "value": "1" },
+    { "key": "airline_id", "value": "1" },
+    { "key": "aircraft_id", "value": "1" },
+    { "key": "airport_origin_id", "value": "1" },
+    { "key": "airport_destination_id", "value": "2" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login — get access token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.access) {",
+                  "  pm.collectionVariables.set('token', json.access);",
+                  "  console.log('Token saved:', json.access);",
+                  "} else {",
+                  "  console.warn('Login failed or no access token in response');",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/api/accounts/login/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "accounts", "login", ""]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@example.com\",\n  \"password\": \"your_password\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Flight List (Public)",
+      "item": [
+        {
+          "name": "TC01 — Get flight list (default pagination)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "var json = pm.response.json();",
+            "pm.test('isSuccess = true', () => pm.expect(json.isSuccess).to.be.true);",
+            "pm.test('meta.itemsPerPage = 10', () => pm.expect(json.meta.itemsPerPage).to.eql(10));"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/api/flights/", "host": ["{{base_url}}"], "path": ["api", "flights", ""] }
+          }
+        },
+        {
+          "name": "TC02 — Get flight list with custom pagination",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "var json = pm.response.json();",
+            "pm.test('currentPage = 1', () => pm.expect(json.meta.currentPage).to.eql(1));",
+            "pm.test('itemsPerPage = 5', () => pm.expect(json.meta.itemsPerPage).to.eql(5));",
+            "pm.test('data.length <= 5', () => pm.expect(json.data.length).to.be.at.most(5));"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/flights/?current=1&pageSize=5",
+              "host": ["{{base_url}}"], "path": ["api", "flights", ""],
+              "query": [{ "key": "current", "value": "1" }, { "key": "pageSize", "value": "5" }]
+            }
+          }
+        },
+        {
+          "name": "TC03 — Handle invalid pageSize value",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Falls back to default pagination', () => pm.expect(pm.response.json().meta).to.have.property('itemsPerPage'));"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/flights/?pageSize=abc",
+              "host": ["{{base_url}}"], "path": ["api", "flights", ""],
+              "query": [{ "key": "pageSize", "value": "abc" }]
+            }
+          }
+        },
+        {
+          "name": "TC04 — Filter by origin airport",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/flights/?origin={{airport_origin_id}}",
+              "host": ["{{base_url}}"], "path": ["api", "flights", ""],
+              "query": [{ "key": "origin", "value": "{{airport_origin_id}}" }]
+            }
+          }
+        },
+        {
+          "name": "TC05 — Filter by destination airport",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/flights/?destination={{airport_destination_id}}",
+              "host": ["{{base_url}}"], "path": ["api", "flights", ""],
+              "query": [{ "key": "destination", "value": "{{airport_destination_id}}" }]
+            }
+          }
+        },
+        {
+          "name": "TC06 — Filter by departure date",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/flights/?departureDate=2026-06-01",
+              "host": ["{{base_url}}"], "path": ["api", "flights", ""],
+              "query": [{ "key": "departureDate", "value": "2026-06-01" }]
+            }
+          }
+        },
+        {
+          "name": "TC07 — Filter by departure hour (min)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/flights/?departureHour=10",
+              "host": ["{{base_url}}"], "path": ["api", "flights", ""],
+              "query": [{ "key": "departureHour", "value": "10" }]
+            }
+          }
+        },
+        {
+          "name": "TC08 — Filter by arrival hour (min)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/flights/?arrivalHour=12",
+              "host": ["{{base_url}}"], "path": ["api", "flights", ""],
+              "query": [{ "key": "arrivalHour", "value": "12" }]
+            }
+          }
+        },
+        {
+          "name": "TC09 — Filter by baggage included",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "var json = pm.response.json();",
+            "if (json.data && json.data.length > 0) {",
+            "  pm.test('All results have baggage_included=true', () => {",
+            "    json.data.forEach(f => pm.expect(f.baggage_included).to.be.true);",
+            "  });",
+            "}"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/flights/?baggageIncluded=true",
+              "host": ["{{base_url}}"], "path": ["api", "flights", ""],
+              "query": [{ "key": "baggageIncluded", "value": "true" }]
+            }
+          }
+        },
+        {
+          "name": "TC10 — Filter by multiple airlines",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/flights/?airlines[]={{airline_id}}&airlines[]=2",
+              "host": ["{{base_url}}"], "path": ["api", "flights", ""],
+              "query": [
+                { "key": "airlines[]", "value": "{{airline_id}}" },
+                { "key": "airlines[]", "value": "2" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC11 — Filter by stops = Direct (0)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/flights/?stops[]=0",
+              "host": ["{{base_url}}"], "path": ["api", "flights", ""],
+              "query": [{ "key": "stops[]", "value": "0" }]
+            }
+          }
+        },
+        {
+          "name": "TC12 — Filter by stops = 1 Stop",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/flights/?stops[]=1",
+              "host": ["{{base_url}}"], "path": ["api", "flights", ""],
+              "query": [{ "key": "stops[]", "value": "1" }]
+            }
+          }
+        },
+        {
+          "name": "TC13 — Filter by stops >= 2",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/flights/?stops[]=>2",
+              "host": ["{{base_url}}"], "path": ["api", "flights", ""],
+              "query": [{ "key": "stops[]", "value": ">2" }]
+            }
+          }
+        },
+        {
+          "name": "TC14 — Filter by seat class = economy",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/flights/?seatClass=economy",
+              "host": ["{{base_url}}"], "path": ["api", "flights", ""],
+              "query": [{ "key": "seatClass", "value": "economy" }]
+            }
+          }
+        },
+        {
+          "name": "TC15 — Filter by max duration",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "var json = pm.response.json();",
+            "if (json.data && json.data.length > 0) {",
+            "  pm.test('total_duration <= 300', () => {",
+            "    json.data.forEach(f => pm.expect(f.total_duration).to.be.at.most(300));",
+            "  });",
+            "}"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/flights/?maxDuration=300",
+              "host": ["{{base_url}}"], "path": ["api", "flights", ""],
+              "query": [{ "key": "maxDuration", "value": "300" }]
+            }
+          }
+        },
+        {
+          "name": "TC16 — Filter by max price",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "var json = pm.response.json();",
+            "if (json.data && json.data.length > 0) {",
+            "  pm.test('base_price <= 500', () => {",
+            "    json.data.forEach(f => pm.expect(parseFloat(f.base_price)).to.be.at.most(500));",
+            "  });",
+            "}"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/flights/?maxPrice=500",
+              "host": ["{{base_url}}"], "path": ["api", "flights", ""],
+              "query": [{ "key": "maxPrice", "value": "500" }]
+            }
+          }
+        },
+        {
+          "name": "TC17 — Sort by price ascending",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "var json = pm.response.json();",
+            "if (json.data && json.data.length > 1) {",
+            "  pm.test('Sorted price ASC', () => {",
+            "    for (var i = 1; i < json.data.length; i++) {",
+            "      pm.expect(parseFloat(json.data[i].base_price)).to.be.at.least(parseFloat(json.data[i-1].base_price));",
+            "    }",
+            "  });",
+            "}"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/flights/?sortBy=price_asc",
+              "host": ["{{base_url}}"], "path": ["api", "flights", ""],
+              "query": [{ "key": "sortBy", "value": "price_asc" }]
+            }
+          }
+        },
+        {
+          "name": "TC18 — Sort by price descending",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "var json = pm.response.json();",
+            "if (json.data && json.data.length > 1) {",
+            "  pm.test('Sorted price DESC', () => {",
+            "    for (var i = 1; i < json.data.length; i++) {",
+            "      pm.expect(parseFloat(json.data[i].base_price)).to.be.at.most(parseFloat(json.data[i-1].base_price));",
+            "    }",
+            "  });",
+            "}"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/flights/?sortBy=price_desc",
+              "host": ["{{base_url}}"], "path": ["api", "flights", ""],
+              "query": [{ "key": "sortBy", "value": "price_desc" }]
+            }
+          }
+        },
+        {
+          "name": "TC19 — Sort by duration ascending",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/flights/?sortBy=duration_asc",
+              "host": ["{{base_url}}"], "path": ["api", "flights", ""],
+              "query": [{ "key": "sortBy", "value": "duration_asc" }]
+            }
+          }
+        },
+        {
+          "name": "TC20 — Sort by duration descending",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/flights/?sortBy=duration_desc",
+              "host": ["{{base_url}}"], "path": ["api", "flights", ""],
+              "query": [{ "key": "sortBy", "value": "duration_desc" }]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin Flight List",
+      "item": [
+        {
+          "name": "TC21 — Get admin flight list",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('isSuccess = true', () => pm.expect(pm.response.json().isSuccess).to.be.true);"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{base_url}}/api/flights/flights-for-admin/", "host": ["{{base_url}}"], "path": ["api", "flights", "flights-for-admin", ""] }
+          }
+        },
+        {
+          "name": "TC22 — Admin: Filter by airline_id",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/flights/flights-for-admin/?airline_id={{airline_id}}",
+              "host": ["{{base_url}}"], "path": ["api", "flights", "flights-for-admin", ""],
+              "query": [{ "key": "airline_id", "value": "{{airline_id}}" }]
+            }
+          }
+        },
+        {
+          "name": "TC23 — Admin: Filter by aircraft_id",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/flights/flights-for-admin/?aircraft_id={{aircraft_id}}",
+              "host": ["{{base_url}}"], "path": ["api", "flights", "flights-for-admin", ""],
+              "query": [{ "key": "aircraft_id", "value": "{{aircraft_id}}" }]
+            }
+          }
+        },
+        {
+          "name": "TC24 — Admin: Filter by min_base_price",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/flights/flights-for-admin/?min_base_price=200",
+              "host": ["{{base_url}}"], "path": ["api", "flights", "flights-for-admin", ""],
+              "query": [{ "key": "min_base_price", "value": "200" }]
+            }
+          }
+        },
+        {
+          "name": "TC25 — Admin: Filter by max_base_price",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/flights/flights-for-admin/?max_base_price=1000",
+              "host": ["{{base_url}}"], "path": ["api", "flights", "flights-for-admin", ""],
+              "query": [{ "key": "max_base_price", "value": "1000" }]
+            }
+          }
+        },
+        {
+          "name": "TC26 — Admin: Filter by baggage_included",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/flights/flights-for-admin/?baggage_included=True",
+              "host": ["{{base_url}}"], "path": ["api", "flights", "flights-for-admin", ""],
+              "query": [{ "key": "baggage_included", "value": "True" }]
+            }
+          }
+        },
+        {
+          "name": "TC27 — Admin: Filter by min_stops",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/flights/flights-for-admin/?min_stops=1",
+              "host": ["{{base_url}}"], "path": ["api", "flights", "flights-for-admin", ""],
+              "query": [{ "key": "min_stops", "value": "1" }]
+            }
+          }
+        },
+        {
+          "name": "TC28 — Admin: Sort by price DESC",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/flights/flights-for-admin/?sort=base_price-desc",
+              "host": ["{{base_url}}"], "path": ["api", "flights", "flights-for-admin", ""],
+              "query": [{ "key": "sort", "value": "base_price-desc" }]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Flight CRUD",
+      "item": [
+        {
+          "name": "TC29 — Get flight detail",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('isSuccess = true', () => pm.expect(pm.response.json().isSuccess).to.be.true);",
+            "pm.test('data exists', () => pm.expect(pm.response.json().data).to.exist);"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/api/flights/{{flight_id}}/", "host": ["{{base_url}}"], "path": ["api", "flights", "{{flight_id}}", ""] }
+          }
+        },
+        {
+          "name": "TC30 — Create new flight",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 201', () => pm.response.to.have.status(201));",
+            "pm.test('isSuccess = true', () => pm.expect(pm.response.json().isSuccess).to.be.true);",
+            "var json = pm.response.json();",
+            "if (json.data && json.data.id) {",
+            "  pm.collectionVariables.set('flight_id', json.data.id);",
+            "  console.log('New flight_id saved:', json.data.id);",
+            "}"
+          ]}}],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": { "raw": "{{base_url}}/api/flights/", "host": ["{{base_url}}"], "path": ["api", "flights", ""] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"airline_id\": {{airline_id}},\n  \"aircraft_id\": {{aircraft_id}},\n  \"base_price\": 500,\n  \"baggage_included\": true,\n  \"legs_data\": [\n    {\n      \"departure_airport_id\": {{airport_origin_id}},\n      \"arrival_airport_id\": {{airport_destination_id}},\n      \"departure_time\": \"2026-08-01T08:00:00\",\n      \"arrival_time\": \"2026-08-01T10:30:00\",\n      \"flight_code\": \"TC30-VN\"\n    }\n  ],\n  \"seat_classes_data\": [\n    {\n      \"seat_class\": \"economy\",\n      \"multiplier\": 1.0,\n      \"capacity\": 100,\n      \"available_seats\": 100,\n      \"has_meal\": false,\n      \"has_free_drink\": false,\n      \"has_lounge_access\": false,\n      \"has_power_outlet\": true,\n      \"has_priority_boarding\": false\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "TC31 — Update flight (Full PUT)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('isSuccess = true', () => pm.expect(pm.response.json().isSuccess).to.be.true);"
+          ]}}],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": { "raw": "{{base_url}}/api/flights/{{flight_id}}/", "host": ["{{base_url}}"], "path": ["api", "flights", "{{flight_id}}", ""] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"airline_id\": {{airline_id}},\n  \"base_price\": 600,\n  \"baggage_included\": false\n}"
+            }
+          }
+        },
+        {
+          "name": "TC32 — Update flight (Partial PATCH)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('isSuccess = true', () => pm.expect(pm.response.json().isSuccess).to.be.true);"
+          ]}}],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": { "raw": "{{base_url}}/api/flights/{{flight_id}}/", "host": ["{{base_url}}"], "path": ["api", "flights", "{{flight_id}}", ""] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"base_price\": 450\n}"
+            }
+          }
+        },
+        {
+          "name": "TC33 — Delete flight",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('isSuccess = true', () => pm.expect(pm.response.json().isSuccess).to.be.true);"
+          ]}}],
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{base_url}}/api/flights/{{flight_id}}/", "host": ["{{base_url}}"], "path": ["api", "flights", "{{flight_id}}", ""] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Flight Legs",
+      "item": [
+        {
+          "name": "TC34 — List flight legs",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('isSuccess = true', () => pm.expect(pm.response.json().isSuccess).to.be.true);"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/api/flights/legs/", "host": ["{{base_url}}"], "path": ["api", "flights", "legs", ""] }
+          }
+        },
+        {
+          "name": "TC35 — Filter legs by flight_id",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/flights/legs/?flight_id={{flight_id}}",
+              "host": ["{{base_url}}"], "path": ["api", "flights", "legs", ""],
+              "query": [{ "key": "flight_id", "value": "{{flight_id}}" }]
+            }
+          }
+        },
+        {
+          "name": "TC37 — Update flight leg (PATCH)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('isSuccess = true', () => pm.expect(pm.response.json().isSuccess).to.be.true);"
+          ]}}],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": { "raw": "{{base_url}}/api/flights/legs/{{leg_id}}/", "host": ["{{base_url}}"], "path": ["api", "flights", "legs", "{{leg_id}}", ""] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"flight_code\": \"TC37-UPD\"\n}"
+            }
+          }
+        },
+        {
+          "name": "TC38 — Delete flight leg",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('isSuccess = true', () => pm.expect(pm.response.json().isSuccess).to.be.true);"
+          ]}}],
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{base_url}}/api/flights/legs/{{leg_id}}/", "host": ["{{base_url}}"], "path": ["api", "flights", "legs", "{{leg_id}}", ""] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Seat Class Pricing",
+      "item": [
+        {
+          "name": "TC39 — List seat class pricing",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('isSuccess = true', () => pm.expect(pm.response.json().isSuccess).to.be.true);"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/api/flights/seat-classes/", "host": ["{{base_url}}"], "path": ["api", "flights", "seat-classes", ""] }
+          }
+        },
+        {
+          "name": "TC40 — Filter seat class pricing by flight_id",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/flights/seat-classes/?flight_id={{flight_id}}",
+              "host": ["{{base_url}}"], "path": ["api", "flights", "seat-classes", ""],
+              "query": [{ "key": "flight_id", "value": "{{flight_id}}" }]
+            }
+          }
+        },
+        {
+          "name": "TC42 — Update seat class pricing (PATCH)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('isSuccess = true', () => pm.expect(pm.response.json().isSuccess).to.be.true);"
+          ]}}],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": { "raw": "{{base_url}}/api/flights/seat-classes/{{seat_class_id}}/", "host": ["{{base_url}}"], "path": ["api", "flights", "seat-classes", "{{seat_class_id}}", ""] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"available_seats\": 15\n}"
+            }
+          }
+        },
+        {
+          "name": "TC43 — Delete seat class pricing",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('isSuccess = true', () => pm.expect(pm.response.json().isSuccess).to.be.true);"
+          ]}}],
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{base_url}}/api/flights/seat-classes/{{seat_class_id}}/", "host": ["{{base_url}}"], "path": ["api", "flights", "seat-classes", "{{seat_class_id}}", ""] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Flight Bookings",
+      "item": [
+        {
+          "name": "TC45 — Get booking detail",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{base_url}}/api/flights/bookings/{{booking_id}}/", "host": ["{{base_url}}"], "path": ["api", "flights", "bookings", "{{booking_id}}", ""] }
+          }
+        }
+      ]
+    }
+  ]
+}
